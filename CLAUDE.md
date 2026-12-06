@@ -66,7 +66,7 @@ docs/                     proposal, rehber, rapor taslağı
 - [x] Faz 1: veri indirme + EDA (bulgu: #URL_/#EMAIL_/#PHONE_ hash parmak izleri; sahte ilanların %32si yakın-kopya kampanya)
 - [x] Faz 2: ön işleme + split (grup duyarlı ana bölme + rastgele kontrol bölmesi; sızıntı %37 → %0)
 - [x] Faz 3: klasik modeller (M1 ×3, M2 + kontrol m1_tfidf_lr_randomsplit; val sonuçları results/classical_val.md)
-- [ ] Faz 4: sonuç tablosu script'i
+- [x] Faz 4: sonuç tablosu script'i (results_table, imbalance_table, metric_conventions, control_split, comparisons)
 - [ ] Faz 5: transformer (M3a, M4, M3b)
 - [ ] Faz 6: stres seti üretimi
 - [ ] Faz 7: stres testi değerlendirme

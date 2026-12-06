@@ -51,7 +51,7 @@ Bir faz bitince bölümü buraya eklenir. Sayılar her zaman `results/` altında
 | 1 | Veri indirme + keşifsel analiz (EDA) | ✅ |
 | 2 | Ön işleme + train/val/test bölme | ✅ |
 | 3 | Klasik modeller (M1 ×3, M2) | ✅ |
-| 4 | Sonuç tablosu, güven aralıkları | ⏳ |
+| 4 | Sonuç tablosu, güven aralıkları | ✅ |
 | 5 | Transformer'lar (M3, M4) | ⏳ |
 | 6 | Modern stres seti üretimi | ⏳ |
 | 7 | Stres testi değerlendirmesi | ⏳ |
@@ -266,6 +266,93 @@ Kaynak: `results/classical_val.md`. Bunlar **validation** sonuçları; test sonu
 
 ---
 
+## Faz 4: Sonuç Tablosu, Güven Aralıkları, Kontrol Deneyi
+
+### Konu
+
+**Test setine tek bakış:** Bu faza kadar sadece validation'a baktık. Burada her modelin eşiği **validation'da** seçiliyor ve test setine **olduğu gibi** uygulanıyor. Test seti hiçbir seçim için kullanılmıyor; bu sınavın "finali".
+
+**Bootstrap güven aralığı (confidence interval):** Test setinden aynı büyüklükte, **iadeli** (bir ilan birden çok seçilebilir) rastgele örnekler 1.000 kez çekilir ve her seferinde F1 hesaplanır. Bu 1.000 F1'in ortadaki %95'i güven aralığıdır. Sorduğu soru şu: "Biraz farklı bir test seti gelseydi skor ne kadar oynardı?" Test setinde sadece 107 sahte ilan olduğu için aralıklar geniş çıkar. Bu dürüst bir bilgidir.
+
+**Paired bootstrap:** İki modeli karşılaştırırken her iki model **aynı** yeniden örneklenmiş ilanlar üzerinde değerlendirilir ve farkları hesaplanır. Farkın %95 aralığı 0'ı içermiyorsa fark **anlamlıdır**. İki ayrı aralığın örtüşmesine bakmaktan daha güçlü bir testtir, çünkü "o örnekte iki model de zorlandı" etkisini ortadan kaldırır.
+
+**Metrik konvansiyonları:** "F1" tek bir şey değildir:
+- **Sahte sınıf F1'i (bizim kullandığımız):** sadece sahte ilanları ne kadar iyi bulduğuna bakar.
+- **Macro F1:** iki sınıfın F1'inin ortalaması.
+- **Weighted F1:** sınıfların büyüklüğüne göre ağırlıklı ortalama. %95'i gerçek olan bir veride bu sayı neredeyse "gerçek ilanları tanıma başarısı"dır.
+
+Bir makale hangi F1'i kullandığını yazmıyorsa sayısı bizimkiyle kıyaslanamaz.
+
+### Projemde ne oldu
+
+Kaynaklar: `results/results_table.md`, `imbalance_table.md`, `metric_conventions.md`, `control_split.md`, `comparisons.md`, `figures/pr_curves.png`
+
+**Ana tablo (test: 2.383 ilan, 107 sahte):**
+
+| Model | Precision | Recall | F1 [%95 GA] | PR-AUC [%95 GA] |
+|---|---|---|---|---|
+| M1 oversample | 0,869 | 0,682 | **0,764** [0,696; 0,822] | **0,837** [0,779; 0,888] |
+| M1 class weight | 0,971 | 0,626 | 0,761 [0,681; 0,826] | 0,829 [0,769; 0,881] |
+| M1 ağırlıksız (eşik ayarlı) | 0,864 | 0,654 | 0,745 [0,671; 0,808] | 0,816 [0,755; 0,873] |
+| M2 sadece meta | 0,338 | 0,486 | 0,398 [0,324; 0,470] | 0,322 [0,248; 0,420] |
+| Hep "gerçek" diyen (majority) | 0 | 0 | 0 | 0,045 |
+
+En iyi model 107 sahte ilanın **73'ünü** yakalıyor; 2.276 gerçek ilandan sadece **11'ine** yanlış alarm veriyor (`figures/confusion_m1_tfidf_lr_oversample.png`). Majority modelin accuracy'si %95,5, F1'i 0: accuracy neden yanıltıcı, işte kanıtı.
+
+**1) Kontrol deneyi: projenin en güçlü bulgusu.** Aynı model, aynı ayarlar, tek fark bölme yöntemi:
+
+| Bölme | F1 | PR-AUC |
+|---|---|---|
+| Rastgele (literatürdeki gibi) | 0,808 | 0,861 |
+| Grup duyarlı (bizim) | 0,761 | 0,829 |
+
+Fark +0,047. İki test seti farklı ilanlardan oluştuğu için bu fark tek başına kesin değil (güven aralıkları örtüşüyor). Asıl kanıt rastgele bölmenin **kendi içinde**: aynı model, aynı eşik, aynı test seti, ama ilanlar ikiye ayrılıyor:
+
+| Rastgele bölmenin test ilanları | Sahte ilan sayısı | Recall | F1 |
+|---|---|---|---|
+| Train'de yakın kopyası **olan** | 40 | **1,000** | **0,964** |
+| Train'de yakın kopyası **olmayan** | 67 | 0,567 | 0,691 |
+
+Model, kopyasını daha önce gördüğü sahte ilanların **hepsini** yakalıyor; gerçekten yeni olanların ise sadece **yarısını**. Yani literatürdeki F1 ≈ 0,93 gibi skorların önemli bir kısmı büyük ihtimalle **ezberden** geliyor.
+
+**2) Metrik konvansiyonu farkı.** Bizim en iyi modelin aynı tahminleri:
+
+| Metrik | Değer |
+|---|---|
+| Sahte sınıf F1 (bizim) | 0,764 |
+| Macro F1 | 0,877 |
+| Weighted F1 | **0,980** |
+| Accuracy | 0,981 |
+
+Hiçbir işe yaramayan majority modelin bile weighted F1'i 0,933! "F1 = 0,93" diyen bir makale weighted F1 kullanıyorsa, bu sayı neredeyse hiçbir şey söylemiyor.
+
+**3) Dengesizlik (`imbalance_table.md`, `comparisons.md`):**
+- Hiçbir önlem almayan model 0,5 eşiğinde F1 **0,274** (recall %16) alıyor. Eşik validation'da ayarlanınca **0,745**.
+- Class weight ile ağırlıksız model arasındaki F1 farkı +0,018 [−0,025; 0,057] → **anlamlı değil**. Oversample ile class weight arasındaki fark +0,003 → anlamlı değil.
+- PR-AUC farkları küçük de olsa anlamlı (+0,012 ve +0,009); yani sıralama kalitesi biraz iyileşiyor.
+- **Sonuç:** Bu veride dengesizlikle başa çıkmanın en kritik adımı **eşik ayarı**. Yöntemler arasındaki fark ikincil.
+
+**4) H2 (meta kısayolu):**
+- M2 rastgeleden **7 kat** iyi (PR-AUC 0,322'ye karşı 0,045; ROC-AUC 0,876).
+- Ama metin modelinin (M1) F1'i M2'den **0,36 daha yüksek** [0,25; 0,46], anlamlı.
+- **Hüküm: kısmen destekleniyor.** Meta tek başına ciddi bir sinyal taşıyor ve kısayol riski gerçek, ama metin çok daha güçlü. M3 ile M4 karşılaştırması (Faz 5) "metin + meta"nın metne ne kattığını gösterecek.
+
+### Günlük hayattan örnek
+
+- **Güven aralığı:** Seçim anketlerinde "%42 ± 3" denir; bu 39 ile 45 arası demektir. Bir aday %42, öbürü %44 alıyorsa "ikincisi önde" demek yanlıştır, fark hata payı içindedir.
+- **Paired karşılaştırma:** İki koşucuyu farklı günlerde, farklı rüzgârda koşturup süreleri kıyaslamak yerine aynı pistte, aynı anda koşturmak.
+- **Kontrol deneyindeki ezber:** Ehliyet sınavının soru bankasını ezberleyen biri sınavda 100 alır, ama trafikte yeni bir durumla karşılaşınca ne yapacağını bilemez.
+- **Weighted F1:** "Okulumuzun başarı ortalaması %98" deniyor, ama okulun %95'i zaten kolay dersler. Asıl merak ettiğin zor dersteki başarı.
+
+### Hobilerden örnek
+
+- **D&D (güven aralığı):** Bir karakterin d20 ile 3 atışta 18, 19, 20 getirmesi şanslı olduğunu gösterir, iyi olduğunu değil. 1.000 kez atsan ortalamayı ve dağılımı görürsün. Bootstrap, test setiyle "1.000 kez zar atmak".
+- **Oyun (kontrol deneyi):** Bir bot, eğitildiği haritalarda %100 kazanıyor ama yeni haritalarda %57'de kalıyor. Tam olarak bizim kopya olan / olmayan sahte ilan farkımız. E-spor analizcileri bu yüzden botları **görülmemiş haritalarda** test eder.
+- **Oyun (weighted F1):** "K/D oranın 0,98" demek, bütün kill'lerin yardımsız bot kill'i ise etkileyici değildir. Hangi metriğin neyi saydığını bilmeden iki oyuncuyu kıyaslayamazsın.
+- **Anime:** *Haikyuu!!*'da antrenman maçında rakibin bütün hareketlerini ezberleyen takım, resmi maçta taktik değiştiren rakibe karşı zorlanır. Gerçek beceri, görülmemiş rakipte belli olur.
+
+---
+
 ## Sunum: Hocanın sorabileceği sorular
 
 Her faz bitince yeni sorular eklenir. Cevaplar sayılara dayanıyor; sayıların kaynağı parantez içinde.
@@ -274,7 +361,7 @@ Her faz bitince yeni sorular eklenir. Cevaplar sayılara dayanıyor; sayıların
 C: İki sebep var. Birincisi süre: 5-fold, her transformer'ı 5 kez eğitmek demek, tek eğitim yaklaşık yarım saat sürüyor. İkincisi, k-fold'un cevapladığı soruyu ("bu skor şans mı?") başka yolla cevaplıyoruz: test setinden 1.000 kez yeniden örnekleyip **bootstrap güven aralığı** veriyoruz; iki modeli karşılaştırırken de aynı örnekler üzerinde **paired bootstrap** kullanıyoruz. k-fold, sonraki çalışma (future work) olarak yazılabilir.
 
 **S: F1'iniz literatürdeki ~0,93'ten neden düşük?**
-C: Çünkü sızıntıyı kapattık. Rastgele bölmede test sahte ilanlarının %37'sinin train'de %80'den fazla benzeyen bir kopyası var; bizim bölmemizde %0 (`results/split_report.md`). Aynı M1 modelini iki bölmede de eğitip farkı ölçtük (Faz 4 kontrol deneyi): [Faz 4'te doldurulacak].
+C: Çünkü sızıntıyı kapattık. Rastgele bölmede test sahte ilanlarının %37'sinin train'de %80'den fazla benzeyen bir kopyası var; bizim bölmemizde %0 (`results/split_report.md`). Aynı M1 modeli rastgele bölmede F1 0,808, bizim bölmemizde 0,761 alıyor. Daha güçlü kanıt rastgele bölmenin kendi içinde: train'de kopyası olan sahte ilanlarda recall 1,000 (F1 0,964), kopyası olmayanlarda recall 0,567 (F1 0,691) (`results/control_split.md`). İkinci sebep metrik farkı: bizim aynı tahminlerimizin weighted F1'i 0,980; her şeye "gerçek" diyen modelinki bile 0,933 (`results/metric_conventions.md`). Biz sadece sahte sınıfın F1'ini raporluyoruz.
 
 **S: Kosinüs eşiğini neden 0,8 seçtiniz? Keyfi değil mi?**
 C: 0,8; 0,85 ve 0,9'u denedik. 0,8 en sıkı korumayı veriyor ve en büyük grup yine de küçük kalıyor (221 ilan, verinin %1,4'ü), yani gruplar zincirlenip dev bir kümeye dönüşmüyor. Eşik seçilirken **etiket ve model skoru hiç kullanılmadı**, sadece metin benzerliğine bakıldı. Bu yüzden test setine göre ayar yapılmış sayılmaz.
@@ -292,10 +379,19 @@ C: Her ilana "gerçek" diyen hiçbir işe yaramayan bir model %95,5 accuracy al�
 C: Test setinde seçersek test setine göre ayar yapmış oluruz; skor iyimser çıkar ve "görülmemiş veri" iddiamız çöker. Eşik validation'da seçilip test'e **değiştirilmeden** uygulanıyor.
 
 **S: Class weight mi, oversampling mi daha iyi?**
-C: Validation'da F1 0,785'e karşı 0,792; fark çok küçük. Asıl büyük etki **eşik ayarından** geliyor: hiçbir önlem almayan model 0,5 eşiğinde sahte ilanların sadece %11'ini yakalıyor, eşik ayarlanınca %70'ini (`results/classical_val.md`). Testteki kesin karşılaştırma paired bootstrap ile: [Faz 4'te doldurulacak].
+C: Validation'da F1 0,785'e karşı 0,792; fark çok küçük. Asıl büyük etki **eşik ayarından** geliyor: hiçbir önlem almayan model 0,5 eşiğinde sahte ilanların sadece %11'ini yakalıyor, eşik ayarlanınca %70'ini (`results/classical_val.md`). Testte paired bootstrap ile: oversample − class weight F1 farkı +0,003 [−0,036; 0,045], class weight − ağırlıksız +0,018 [−0,025; 0,057]; ikisi de **anlamlı değil**. Önlemsiz model 0,5 eşiğinde F1 0,274 alırken eşik ayarlanınca 0,745 (`results/imbalance_table.md`, `results/comparisons.md`).
 
 **S: M2 hangi meta özelliklere bakıyor? "Kısayol" iddiasının kanıtı ne?**
 C: Permutation importance'a göre en çok şirket profilinin boş olup olmamasına (val PR-AUC'u 0,19 düşürüyor) ve logoya (0,14) bakıyor. Sadece metaya bakan model, rastgeleden 7 kat iyi bir PR-AUC alıyor (0,335'e karşı 0,045). Bu bilgiyi bilen bir dolandırıcı sadece bu alanları doldurarak modeli atlatabilir.
 
 **S: M2'de `description_len` var, bu metinden türetilmiş bir özellik değil mi?**
 C: Evet; `description_len`, `requirements_empty` ve `benefits_empty` metin alanlarının **varlık/uzunluk** bilgisi, içerik bilgisi değil. Proposal'daki listeye ek olarak kullanıldılar ve raporda belirtiliyor. Permutation importance'a göre `description_len` M2'nin üçüncü önemli özelliği (0,05), ilk ikisinin çok gerisinde.
+
+**S: Kullandığınız veri seti hangisi, kaynağı ne?**
+C: EMSCAD (Employment Scam Aegean Dataset). Yunanistan'daki **University of the Aegean**'dan Vidros ve arkadaşları 2017'de yayınladı (proposal kaynak [1]). Kaggle'daki "Real / Fake Job Posting Prediction" (shivamb) aynı verinin dağıtımı (proposal kaynak [2]). Satır sayısı (17.880) ve sahte ilan sayısı (866) makaleyle birebir aynı. *Dikkat: "Aegean" = Ege, ama bu İzmir'deki Ege Üniversitesi değil; Yunanistan'daki Ege Üniversitesi (Πανεπιστήμιο Αιγαίου).*
+
+**S: Modelleriniz arasında gerçekten fark var mı?**
+C: M1 varyantları arasında F1 farkları istatistiksel olarak anlamlı değil (paired bootstrap, `results/comparisons.md`); bu yüzden "oversampling en iyisi" demiyoruz. Metin modeli ile sadece meta modeli arasındaki fark ise büyük ve anlamlı: F1 +0,36 [0,25; 0,46].
+
+**S: Accuracy'niz %98, neden bunu ana sonuç yapmadınız?**
+C: Hep "gerçek" diyen model %95,5 alıyor. Aradaki 2,5 puanlık fark, 107 sahte ilandan 73'ünü yakalamakla hiçbirini yakalamamak arasındaki farkı gizliyor.
