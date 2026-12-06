@@ -49,7 +49,7 @@ Bir faz bitince bölümü buraya eklenir. Sayılar her zaman `results/` altında
 |---|---|---|
 | 0 | Kurulum: venv, git, GPU | ✅ |
 | 1 | Veri indirme + keşifsel analiz (EDA) | ✅ |
-| 2 | Ön işleme + train/val/test bölme | ⏳ |
+| 2 | Ön işleme + train/val/test bölme | ✅ |
 | 3 | Klasik modeller (M1 ×3, M2) | ⏳ |
 | 4 | Sonuç tablosu, güven aralıkları | ⏳ |
 | 5 | Transformer'lar (M3, M4) | ⏳ |
@@ -143,3 +143,88 @@ Kaynak: `results/eda_summary.md`, `results/figures/eda_*.png`
 - **Oyun (kopya veri ve ezber):** Bir speedrunner bir bölümü ezberleyerek çok hızlı bitirir. Bu, oyunu iyi oynadığını göstermez; **randomizer** (rastgele harita) açınca gerçek beceri ortaya çıkar. Bizim yakın-kopya temizliğimiz ve stres setimiz, modelin "randomizer modu".
 - **Oyun (kısayol):** Bir oyunda düşmanlar hep kırmızı zırh giyiyorsa "kırmızı = düşman" diye ateş edersin. Mavi zırhlı bir casus gelince fark etmezsin. Logo/şirket profili de bizim "kırmızı zırhımız".
 - **Anime:** *Death Note*'ta L, Kira'yı yaptığı öldürmelerin **örüntüsünden** (saatler, kurbanlar) bulur; tek bir ipucuna (yüz, isim) bağlı kalmaz. Biz de modelin tek bir yüzeysel ipucuna değil, dolandırıcılığın örüntüsüne bakmasını istiyoruz.
+
+---
+
+## Faz 2: Ön işleme + Veri Bölme (sızıntısız)
+
+### Konu
+
+**Ön işleme (preprocessing):** Ham veriyi modelin okuyabileceği tek bir biçime getirmek. Bizde:
+- Beş metin alanı (başlık, şirket profili, açıklama, gereksinimler, yan haklar) `[TITLE] ... [DESCRIPTION] ...` işaretleriyle tek bir metne birleştiriliyor. Sıra sabit: başlık ve şirket profili her zaman başta, böylece transformer'ın 512 token sınırında kesilmiyorlar.
+- HTML etiketleri ve linkler temizleniyor.
+
+**Train / Validation / Test (70/15/15):**
+
+| Parça | Görevi | Sınav benzetmesi |
+|---|---|---|
+| Train | Model buradan öğrenir | Ders çalışmak |
+| Validation | Ayarlar burada seçilir (eşik, en iyi epoch) | Deneme sınavı |
+| Test | Sadece en sonda, **bir kez** bakılır | Final sınavı |
+
+**Tabakalı bölme (stratified split):** Her parçada sahte ilan oranı aynı tutulur. Yoksa şans eseri test setine çok az sahte ilan düşebilir.
+
+**Veri sızıntısı ve yakın-kopyalar:** Test setinde train'dekinin neredeyse aynısı olan örnekler varsa test "yeni sorular sınavı" olmaktan çıkar, "ezber sınavı" olur. Çözüm **grup duyarlı bölme (group-aware split):** önce birbirine çok benzeyen ilanları aynı **gruba** koyarız, sonra her grubu bütün olarak tek bir parçaya göndeririz. Bir grubun bir kısmı train'de, bir kısmı test'te olamaz.
+
+**Benzerlik nasıl ölçülüyor?** Her ilan TF-IDF ile bir vektöre çevriliyor (hangi kelimeler, ne kadar ayırt edici). İki vektör arasındaki **kosinüs benzerliği** 1'e yakınsa metinler neredeyse aynıdır. 0,8'in üstündeki çiftler birbirine bağlanıyor, birbirine bağlı ilanlar da aynı grup oluyor (**connected components**). Bu adımda etiket (sahte/gerçek) hiç kullanılmıyor, sadece metin benzerliğine bakılıyor.
+
+**Kontrol deneyi:** Bir değişkenin etkisini ölçmek için her şeyi aynı tutup sadece o değişkeni değiştirmek. Bizde değişen tek şey bölme yöntemi.
+
+### Projemde ne oldu
+
+Kaynak: `results/split_report.md`
+
+- **Yer tutucular:** `#EMAIL_9f3a...#` gibi hash'li yer tutucular `[EMAIL]`, `[URL]`, `[PHONE]` yapıldı (`src/preprocess.py` → `clean()`, testi `tests/test_core.py`'de). Model artık "ilanda e-posta var" bilgisini görüyor ama hangi dolandırıcının e-postası olduğunu göremiyor.
+- **Tam kopyalar:** Normalizasyondan sonra **2.006** birebir aynı ilan silindi. Kalan: **15.874 ilan, 713 sahte (%4,49)**. Aynı metnin hem sahte hem gerçek etiketli geçtiği bir durum yok.
+- **Yakın-kopya grupları** (kosinüs > 0,8):
+  - Toplam 10.775 grup var; en büyüğü 221 ilan.
+  - **Sahte ilanların %44,3'ü** başka ilanlarla aynı grupta, yani bir "kampanyanın" parçası.
+  - 9 grupta hem sahte hem gerçek ilan var: dolandırıcılar gerçek ilanları kopyalayıp yayınlamış.
+- **İki bölme üretildi:**
+  - `split` (**ana bölme**, A seçeneği): grup duyarlı, tabakalı 70/15/15 → 11.112 / 2.379 / 2.383 ilan, her parçada sahte oranı %4,49–4,50, test'te **107 sahte ilan**.
+  - `split_random` (**sadece kontrol deneyi için**): klasik rastgele tabakalı 70/15/15.
+- **Sızıntı ölçümü** (test'teki sahte ilanların kaçının train'de %80'den fazla benzeyen kopyası var?):
+
+| Bölme | Kopyası olan test sahte ilanı | Kopyası olan test gerçek ilanı |
+|---|---|---|
+| Rastgele (kontrol) | **%37,4** | %38,6 |
+| Grup duyarlı (ana) | **%0** | %0 |
+
+  Grup bölmede bile 0,7 eşiğinde gerçek ilanların %32'sinin train'de benzeri var. Sebep: aynı şirketin farklı ilanları aynı "şirket profili" paragrafını paylaşıyor. Bu bir şablon kopyası değil, aynı şirketin farklı işi; kabul edilebilir.
+- **Proposal'dan sapma (raporda açıkça yazılacak):** Proposal "stratified random split" diyordu. Grup duyarlı bölmeye geçtik, çünkü EDA'da sızıntı bulduk. Oranlar (70/15/15) ve tabakalama aynen korundu. Proposal "test'te yaklaşık 130 sahte ilan" diyordu, tam kopyalar silinince 107 oldu.
+
+### Günlük hayattan örnek
+
+- **Grup duyarlı bölme:** Bir öğretmen final sınavını hazırlarken çalışma kâğıdındaki soruların sadece sayılarını değiştirip sorarsa sınav ezberi ölçer. İyi öğretmen her soru tipinin ya çalışma kâğıdında ya sınavda olmasına dikkat eder, ikisinde birden değil.
+- **Kontrol deneyi:** Yeni bir ilacın etkisini ölçerken bir gruba ilaç, bir gruba plasebo verilir; geri kalan her şey aynıdır. Fark, ilacın etkisidir. Bizde "ilaç" = sızıntısız bölme.
+- **Tabakalama:** Bir anket yaparken sadece bir mahalleye sorarsan sonuç yanlı olur; her mahalleden nüfusu oranında kişiye sorarsın.
+
+### Hobilerden örnek
+
+- **Oyun:** Bir oyunun **hard modunu** test etmek isteyen bir geliştirici, oyuncunun zaten ezberlediği haritaları kullanmaz. "Oyuncu gerçekten iyi mi?" sorusunu yeni haritalarla test eder. Grup bölme, test setini "hiç görülmemiş haritalara" çeviriyor.
+- **D&D:** DM oyuncularına aynı bulmacayı sadece rengini değiştirerek ikinci kez sorarsa oyuncular çözümü hatırlar ve zeki görünür. İyi bir DM yeni bulmaca tipi getirir. Yakın-kopya grupları da "aynı bulmacanın renk değiştirmiş halleri".
+- **Anime (kontrol deneyi):** *Dr. Stone*'da Senku bir şeyin işe yarayıp yaramadığını görmek için tek bir şeyi değiştirip deneyi tekrarlar. Biz de M1'i aynen tutup sadece bölmeyi değiştireceğiz; aradaki fark sızıntının bedeli.
+
+---
+
+## Sunum: Hocanın sorabileceği sorular
+
+Her faz bitince yeni sorular eklenir. Cevaplar sayılara dayanıyor; sayıların kaynağı parantez içinde.
+
+**S: Neden k-fold cross validation yapmadınız?**
+C: İki sebep var. Birincisi süre: 5-fold, her transformer'ı 5 kez eğitmek demek, tek eğitim yaklaşık yarım saat sürüyor. İkincisi, k-fold'un cevapladığı soruyu ("bu skor şans mı?") başka yolla cevaplıyoruz: test setinden 1.000 kez yeniden örnekleyip **bootstrap güven aralığı** veriyoruz; iki modeli karşılaştırırken de aynı örnekler üzerinde **paired bootstrap** kullanıyoruz. k-fold, sonraki çalışma (future work) olarak yazılabilir.
+
+**S: F1'iniz literatürdeki ~0,93'ten neden düşük?**
+C: Çünkü sızıntıyı kapattık. Rastgele bölmede test sahte ilanlarının %37'sinin train'de %80'den fazla benzeyen bir kopyası var; bizim bölmemizde %0 (`results/split_report.md`). Aynı M1 modelini iki bölmede de eğitip farkı ölçtük (Faz 4 kontrol deneyi): [Faz 4'te doldurulacak].
+
+**S: Kosinüs eşiğini neden 0,8 seçtiniz? Keyfi değil mi?**
+C: 0,8; 0,85 ve 0,9'u denedik. 0,8 en sıkı korumayı veriyor ve en büyük grup yine de küçük kalıyor (221 ilan, verinin %1,4'ü), yani gruplar zincirlenip dev bir kümeye dönüşmüyor. Eşik seçilirken **etiket ve model skoru hiç kullanılmadı**, sadece metin benzerliğine bakıldı. Bu yüzden test setine göre ayar yapılmış sayılmaz.
+
+**S: Benzerlik için TF-IDF'i bütün veriye fit ettiniz, bu sızıntı değil mi?**
+C: Hayır. Bu TF-IDF sadece gruplamada kullanılıyor, modele girmiyor ve etiket görmüyor. Modellerin kendi TF-IDF'i (M1) sadece train'e fit ediliyor.
+
+**S: Test setinde sadece 107 sahte ilan var, sonuçlar güvenilir mi?**
+C: Tam da bu yüzden her skoru %95 güven aralığıyla veriyoruz. Aralıkları örtüşen iki model için "biri daha iyi" demiyoruz.
+
+**S: Neden accuracy kullanmadınız?**
+C: Her ilana "gerçek" diyen hiçbir işe yaramayan bir model %95,5 accuracy alır. Bu yüzden ana metrikler sahte sınıfın precision, recall, F1 değerleri ve PR-AUC.

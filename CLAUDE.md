@@ -26,14 +26,17 @@ docs/                     proposal, rehber, rapor taslağı
 ```
 
 ## Veri sözleşmeleri (değiştirme)
-- `data/processed/processed.csv` = ham sütunlar + `text` + `text_meta` + `split` ∈ {train, val, test}. `scripts/03_preprocess.py` BİR KEZ üretir (seed 42, tabakalı 70/15/15, `text` üzerinden duplicate silinmiş).
+- `data/processed/processed.csv` = ham sütunlar + `text` + `text_meta` + `group_id` + `split` + `split_random` (ikisi de ∈ {train, val, test}). `scripts/03_preprocess.py` BİR KEZ üretir: yer tutucular normalize, `text` üzerinden tam kopyalar silinmiş (15.874 satır, 713 sahte), yakın-kopya grupları (TF-IDF kosinüs > 0,8, connected components).
+  - `split` = ANA bölme: grup duyarlı tabakalı 70/15/15 (StratifiedGroupKFold, seed 42). Test'te 107 sahte.
+  - `split_random` = SADECE kontrol deneyi: klasik tabakalı rastgele 70/15/15. Rastgele bölmenin skoru ne kadar şişirdiğini ölçmek için.
 - `results/preds_<run>.csv` = `job_id, split, y_true, prob`; sadece val + test satırları. `save_preds()` ile yazılır.
 - `results/stress_<run>.csv` = aynı format, `split = "stress"`.
 - Run isimleri: `m1_tfidf_lr_noweight`, `m1_tfidf_lr`, `m1_tfidf_lr_oversample`, `m2_meta`, `m3_distilbert`, `m3_roberta`, `m4_distilbert_meta`.
+- Kontrol deneyi: `m1_tfidf_lr_randomsplit` = `m1_tfidf_lr` ile birebir aynı ayarlar, `split_random` üzerinde. Tahminleri `results/control/preds_m1_tfidf_lr_randomsplit.csv`'ye yazılır (`save_preds(..., results_dir="results/control")`, `split` sütunu = `split_random` değeri); ana tabloya değil, ayrı kontrol satırı olarak raporlanır.
 - Kaydedilen modeller: `models/m1_tfidf_lr.joblib`, `models/m2_meta.joblib` (= `(model, meta_columns)` tuple'ı), `models/<transformer_run>/`.
 
 ## Değişmez kurallar
-1. Bölme asla yeniden yapılmaz. Her model `processed.csv`'deki `split` sütununu kullanır.
+1. Bölme asla yeniden yapılmaz. Her model `processed.csv`'deki `split` sütununu kullanır (`split_random` sadece kontrol deneyinde).
 2. Vektörleştirici, oversampling ve benzeri her şey SADECE train'e fit edilir (sklearn/imblearn pipeline kullan).
 3. Eşik validation'da `best_threshold()` ile seçilir, test'e aynen uygulanır. Test seti hiçbir ayar için kullanılmaz.
 4. Ana metrikler: sahte sınıf precision/recall/F1 + PR-AUC. Accuracy sadece majority baseline'ın yanında gösterilir.
@@ -61,7 +64,7 @@ docs/                     proposal, rehber, rapor taslağı
 ## Durum (her faz bitince güncelle)
 - [x] Faz 0: kurulum (venv, git, .gitignore, docs/OGRENME.md)
 - [x] Faz 1: veri indirme + EDA (bulgu: #URL_/#EMAIL_/#PHONE_ hash parmak izleri; sahte ilanların %32si yakın-kopya kampanya)
-- [ ] Faz 2: ön işleme + split
+- [x] Faz 2: ön işleme + split (grup duyarlı ana bölme + rastgele kontrol bölmesi; sızıntı %37 → %0)
 - [ ] Faz 3: klasik modeller (M1 ×3, M2)
 - [ ] Faz 4: sonuç tablosu script'i
 - [ ] Faz 5: transformer (M3a, M4, M3b)

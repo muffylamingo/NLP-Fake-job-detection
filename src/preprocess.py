@@ -14,11 +14,19 @@ STRESS_COLS = TEXT_COLS + [
 ]
 
 
+# EMSCAD replaced contacts with hashed placeholders (#URL_<hash>#, #EMAIL_<hash>#, #PHONE_<hash>#).
+# The same hash recurs across many postings of one fraudster, so keeping it would let a model
+# memorise identities. We keep only the kind ("[EMAIL]"), the format the stress-test set uses.
+PLACEHOLDER_RE = re.compile(r"#(URL|EMAIL|PHONE)_[0-9a-fA-F]+#")
+
+
 def clean(s):
-    """Unescape HTML entities, strip tags and URLs, collapse whitespace."""
+    """Unescape HTML entities, normalise contact placeholders, strip tags and URLs,
+    collapse whitespace."""
     s = html.unescape(str(s))
+    s = PLACEHOLDER_RE.sub(lambda m: f" [{m.group(1)}] ", s)
     s = re.sub(r"<[^>]+>", " ", s)
-    s = re.sub(r"http\S+|www\.\S+", " URL ", s)
+    s = re.sub(r"http\S+|www\.\S+", " [URL] ", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
 

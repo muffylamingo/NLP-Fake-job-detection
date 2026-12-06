@@ -29,6 +29,15 @@ def test_clean_removes_html_and_urls():
     assert "&" in out and "URL" in out and "  " not in out
 
 
+def test_clean_normalises_emscad_placeholders():
+    # EMSCAD anonymises contacts as #KIND_<hash>#; hashes act as fraudster fingerprints,
+    # so they are mapped to the same generic tokens the stress-test set uses
+    out = clean("Mail #EMAIL_0a1b2c# or call #PHONE_ff00#, visit #URL_abc123#/apply")
+    assert "#" not in out
+    assert out.count("[EMAIL]") == 1 and out.count("[PHONE]") == 1 and out.count("[URL]") == 1
+    assert clean("see [URL] and [EMAIL]") == "see [URL] and [EMAIL]"  # stress-set format is stable
+
+
 def test_build_text_order_and_skips_empty():
     row = _row(title="Clerk", company_profile="  ", description="Earn money",
                benefits="Health")
@@ -100,6 +109,23 @@ def test_split_integrity():
     assert share["test"] == pytest.approx(0.15, abs=0.01)
     rates = df.groupby("split")["fraudulent"].mean()
     assert rates.max() - rates.min() < 0.01, "stratification broken"
+    assert not df["text"].str.contains(r"#(?:URL|EMAIL|PHONE)_[0-9a-fA-F]+#").any(), \
+        "hashed contact placeholders must be normalised"
+
+
+@pytest.mark.skipif(not PROCESSED.exists(), reason="processed.csv not created yet")
+def test_near_duplicate_groups_stay_in_one_split():
+    df = pd.read_csv(PROCESSED, usecols=["group_id", "split"])
+    assert df.groupby("group_id")["split"].nunique().max() == 1, "a template leaks across splits"
+
+
+@pytest.mark.skipif(not PROCESSED.exists(), reason="processed.csv not created yet")
+def test_control_random_split_is_stratified():
+    df = pd.read_csv(PROCESSED, usecols=["split_random", "fraudulent"])
+    share = df["split_random"].value_counts(normalize=True)
+    assert share["train"] == pytest.approx(0.70, abs=0.01)
+    rates = df.groupby("split_random")["fraudulent"].mean()
+    assert rates.max() - rates.min() < 0.01
 
 
 @pytest.mark.skipif(not (PROCESSED.exists() and list(RESULTS.glob("preds_*.csv"))),
