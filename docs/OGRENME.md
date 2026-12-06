@@ -50,7 +50,7 @@ Bir faz bitince bölümü buraya eklenir. Sayılar her zaman `results/` altında
 | 0 | Kurulum: venv, git, GPU | ✅ |
 | 1 | Veri indirme + keşifsel analiz (EDA) | ✅ |
 | 2 | Ön işleme + train/val/test bölme | ✅ |
-| 3 | Klasik modeller (M1 ×3, M2) | ⏳ |
+| 3 | Klasik modeller (M1 ×3, M2) | ✅ |
 | 4 | Sonuç tablosu, güven aralıkları | ⏳ |
 | 5 | Transformer'lar (M3, M4) | ⏳ |
 | 6 | Modern stres seti üretimi | ⏳ |
@@ -207,6 +207,65 @@ Kaynak: `results/split_report.md`
 
 ---
 
+## Faz 3: Klasik Modeller (M1 ×3, M2)
+
+### Konu
+
+**TF-IDF (Term Frequency – Inverse Document Frequency):** Metni sayılara çevirmenin klasik yolu. Her kelimeye (ve kelime ikilisine, yani **bigram**'a: "data entry", "wire transfer") bir ağırlık verilir:
+- **TF:** kelime bu ilanda kaç kez geçiyor? Çok geçiyorsa önemli olabilir.
+- **IDF:** kelime kaç ilanda geçiyor? Her ilanda geçen "work" gibi kelimeler ayırt edici değildir, ağırlığı düşürülür. Nadir kelimeler öne çıkar.
+
+Sonuç: her ilan ~100.000 boyutlu, çoğu sıfır olan bir vektör. Kelime sırasını bilmez ("bag of words"); bu yüzden transformer'larla kıyaslıyoruz.
+
+**Logistic Regression:** Her kelimeye bir katsayı öğrenir. Pozitif katsayı sahteliğe, negatif katsayı gerçekliğe iter. Katsayılar toplanır ve **sigmoid** fonksiyonu toplamı 0–1 arası bir olasılığa çevirir. Basit, hızlı ve **açıklanabilir**: hangi kelimenin ne kadar ittiğini doğrudan okuyabiliriz (Faz 8'de demo bunu gösterecek).
+
+**Dengesizlikle başa çıkmanın üç yolu** (proposal 7.3):
+1. **Class weight (sınıf ağırlığı):** Sahte bir ilanı kaçırmanın cezası ~20 kat daha büyük olur. Model nadir sınıfı ciddiye almak zorunda kalır.
+2. **Oversampling (aşırı örnekleme):** Train setindeki sahte ilanlar kopyalanır, böylece sınıflar dengelenir. **Sadece train'e** uygulanır; test'e uygulamak sahte bir başarı yaratır.
+3. **Eşik ayarı (threshold tuning):** Model bir olasılık verir; "sahte" demek için varsayılan çizgi 0,5'tir. Bu çizgiyi validation'da F1'i en yüksek yapan noktaya kaydırırız.
+
+**Gradient Boosting (M2):** Çok sayıda küçük karar ağacı arka arkaya eğitilir; her yeni ağaç öncekilerin hatalarını düzeltmeye çalışır. Tablo şeklindeki (meta) verilerde çok güçlüdür.
+
+**Permutation importance:** "Bu özellik ne kadar önemli?" sorusunun cevabı. O sütunu rastgele karıştırıp modelin performansının ne kadar düştüğüne bakarız. Çok düşüyorsa model o özelliğe çok yaslanıyor demektir.
+
+**PR-AUC:** Bütün eşikler üzerinden precision-recall eğrisinin altındaki alan. Eşikten bağımsızdır ve dengesiz veride ROC-AUC'tan daha dürüsttür. **Rastgele bir modelin PR-AUC'u sahte oranına eşittir: ~0,045.** Bu sayı her sonucu kıyaslayacağımız taban çizgisi.
+
+### Projemde ne oldu
+
+Kaynak: `results/classical_val.md`. Bunlar **validation** sonuçları; test sonuçları Faz 4'te tek seferde açılacak.
+
+| Model | Eşik (val'de seçilen) | Precision | Recall | F1 | PR-AUC | Recall @0,5 eşiği |
+|---|---|---|---|---|---|---|
+| M1 ağırlıksız | 0,113 | 0,824 | 0,701 | 0,758 | 0,793 | **0,112** |
+| M1 class weight | 0,618 | 0,959 | 0,664 | 0,785 | 0,822 | 0,738 |
+| M1 oversample | 0,490 | 0,842 | 0,748 | 0,792 | 0,835 | 0,729 |
+| M2 sadece meta | 0,738 | 0,340 | 0,477 | 0,397 | 0,335 | 0,701 |
+| *Kontrol: M1 class weight, rastgele bölme* | 0,665 | 0,910 | 0,757 | 0,827 | 0,870 | 0,832 |
+
+**Bulgular (val'e göre, test'te güven aralığıyla doğrulanacak):**
+
+1. **Dengesizliğin etkisi çok net.** Hiçbir önlem almayan M1, varsayılan 0,5 eşiğinde sahte ilanların sadece **%11'ini** yakalıyor. Model "emin değilsem gerçek derim" stratejisini öğrenmiş.
+2. **Eşik ayarı tek başına bunu büyük ölçüde kurtarıyor.** Aynı ağırlıksız model, eşik 0,113'e indirilince recall %70'e, F1 0,758'e çıkıyor. Yani bu veride "hangi dengesizlik yöntemi?" sorusundan çok "eşiği ayarladın mı?" sorusu önemli. Class weight (0,785) ve oversampling (0,792) arasındaki fark çok küçük; muhtemelen güven aralıkları içinde kalacak.
+3. **Sadece meta (M2):** PR-AUC 0,335. Rastgeleden (~0,045) **7 kat** iyi, ama metinden (0,82) çok geride. M2'nin en çok yaslandığı iki özellik **şirket profili boş mu** (PR-AUC'u 0,19 düşürüyor) ve **logo var mı** (0,14). EDA'daki tahmin tuttu. H2 için ön yorum: meta tek başına anlamlı bir sinyal taşıyor ("kısayol" var), ama "şaşırtıcı derecede güçlü" demek için yeterli değil. Kesin karar Faz 4'te, test ve güven aralığıyla verilecek.
+4. **Kontrol deneyinin ilk işareti:** Aynı model rastgele bölmede val F1 0,827 / PR-AUC 0,870 alıyor; grup bölmede 0,785 / 0,822. Sızıntı skoru yukarı itiyor gibi görünüyor. Kesin sayı Faz 4'te, test setinde.
+
+### Günlük hayattan örnek
+
+- **TF-IDF:** Bir gazete arşivinde "ve", "bir" kelimeleri her haberde geçer, bir şey anlatmaz. "Deprem" kelimesi ise sadece bazı haberlerde geçer ve o haberin ne hakkında olduğunu hemen söyler.
+- **Eşik ayarı:** Duman dedektörünün hassasiyeti. Çok hassassa ekmek kızartınca öter (yanlış alarm), çok duyarsızsa gerçek yangını kaçırır. Doğru ayarı **tatbikatta** (validation) yaparsın, gerçek yangında (test) değil.
+- **Oversampling:** Ehliyet sınavına çalışırken zor soru tiplerini daha çok tekrar etmek.
+- **Permutation importance:** Bir takımdan bir oyuncuyu çıkarıp maç sonuçlarına bakmak. Takım çok kötüleşiyorsa o oyuncu kritikti.
+
+### Hobilerden örnek
+
+- **D&D (Logistic Regression + eşik):** Bir **Perception check** gibi: her ipucu bir modifier (+2 "wire transfer", +3 "no experience needed", −2 "company profile var"). Modifier'lar toplanır, sonuç **DC** ile karşılaştırılır. Eşik ayarı = DC'yi seçmek. DC'yi düşürürsen tuzakları daha çok yakalarsın ama boş yere daha çok alarm çalarsın.
+- **D&D (class weight):** Bir tuzağı kaçırmak partiye 20d6 hasar yazdırır, boş bir duvarı gereksiz yere aramak sadece 10 dakika kaybettirir. Akıllı bir rogue bu yüzden şüpheli her yeri arar. Class weight, modele bu "hasar farkını" öğretiyor.
+- **Anime (TF-IDF):** *One Piece*'te "nakama" kelimesi neredeyse her bölümde geçer, bir bölümü tanımlamaz (düşük IDF). "Gear 5" ise sadece belirli bölümlerde geçer ve o bölümü hemen ele verir (yüksek IDF).
+- **Oyun (Gradient Boosting):** Her yamada (patch) geliştiriciler bir önceki yamanın en büyük sorununu düzeltir. Yüzlerce küçük yamanın toplamı dengeli bir oyun çıkarır. Boosting'deki her küçük ağaç böyle bir yama.
+- **Oyun (permutation importance):** Raid'de healer'ı çıkarınca wipe oranı ikiye katlanıyorsa healer kritik demektir. M2'nin "healer"ı şirket profili, "tank"ı logo.
+
+---
+
 ## Sunum: Hocanın sorabileceği sorular
 
 Her faz bitince yeni sorular eklenir. Cevaplar sayılara dayanıyor; sayıların kaynağı parantez içinde.
@@ -228,3 +287,15 @@ C: Tam da bu yüzden her skoru %95 güven aralığıyla veriyoruz. Aralıkları 
 
 **S: Neden accuracy kullanmadınız?**
 C: Her ilana "gerçek" diyen hiçbir işe yaramayan bir model %95,5 accuracy alır. Bu yüzden ana metrikler sahte sınıfın precision, recall, F1 değerleri ve PR-AUC.
+
+**S: Eşiği neden test setinde değil de validation'da seçtiniz?**
+C: Test setinde seçersek test setine göre ayar yapmış oluruz; skor iyimser çıkar ve "görülmemiş veri" iddiamız çöker. Eşik validation'da seçilip test'e **değiştirilmeden** uygulanıyor.
+
+**S: Class weight mi, oversampling mi daha iyi?**
+C: Validation'da F1 0,785'e karşı 0,792; fark çok küçük. Asıl büyük etki **eşik ayarından** geliyor: hiçbir önlem almayan model 0,5 eşiğinde sahte ilanların sadece %11'ini yakalıyor, eşik ayarlanınca %70'ini (`results/classical_val.md`). Testteki kesin karşılaştırma paired bootstrap ile: [Faz 4'te doldurulacak].
+
+**S: M2 hangi meta özelliklere bakıyor? "Kısayol" iddiasının kanıtı ne?**
+C: Permutation importance'a göre en çok şirket profilinin boş olup olmamasına (val PR-AUC'u 0,19 düşürüyor) ve logoya (0,14) bakıyor. Sadece metaya bakan model, rastgeleden 7 kat iyi bir PR-AUC alıyor (0,335'e karşı 0,045). Bu bilgiyi bilen bir dolandırıcı sadece bu alanları doldurarak modeli atlatabilir.
+
+**S: M2'de `description_len` var, bu metinden türetilmiş bir özellik değil mi?**
+C: Evet; `description_len`, `requirements_empty` ve `benefits_empty` metin alanlarının **varlık/uzunluk** bilgisi, içerik bilgisi değil. Proposal'daki listeye ek olarak kullanıldılar ve raporda belirtiliyor. Permutation importance'a göre `description_len` M2'nin üçüncü önemli özelliği (0,05), ilk ikisinin çok gerisinde.
