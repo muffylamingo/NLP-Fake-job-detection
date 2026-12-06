@@ -52,7 +52,7 @@ Bir faz bitince bölümü buraya eklenir. Sayılar her zaman `results/` altında
 | 2 | Ön işleme + train/val/test bölme | ✅ |
 | 3 | Klasik modeller (M1 ×3, M2) | ✅ |
 | 4 | Sonuç tablosu, güven aralıkları | ✅ |
-| 5 | Transformer'lar (M3, M4) | ⏳ |
+| 5 | Transformer'lar (M3, M4) | ✅ |
 | 6 | Modern stres seti üretimi | ⏳ |
 | 7 | Stres testi değerlendirmesi | ⏳ |
 | 8 | Açıklanabilirlik + hata analizi | ⏳ |
@@ -353,6 +353,85 @@ Hiçbir işe yaramayan majority modelin bile weighted F1'i 0,933! "F1 = 0,93" di
 
 ---
 
+## Faz 5: Transformer Modelleri (M3 DistilBERT, M4 DistilBERT+meta, M3b RoBERTa)
+
+### Konu
+
+**Transformer nedir?** TF-IDF bir ilanı "hangi kelime kaç kez geçiyor" listesine çevirir; kelime sırası ve bağlam kaybolur. Transformer ise her kelimeyi cümledeki **diğer bütün kelimelere bakarak** (attention) temsil eder. "No experience needed, earn $500 daily" ile "Daily standup, 5 years experience needed" aynı kelimeleri içerse de transformer için çok farklı iki cümledir.
+
+**Ön eğitim + ince ayar (pre-training + fine-tuning):** DistilBERT ve RoBERTa milyarlarca kelimelik genel metinle **önceden** eğitilmiş; dili zaten "biliyorlar". Biz sadece üstüne küçük bir sınıflandırma katmanı ekleyip 11.112 ilanla **ince ayar** yapıyoruz. Sıfırdan eğitmeye göre çok az veri ve süre yeter.
+
+**Kullandığımız modeller:**
+- **DistilBERT:** BERT'in "damıtılmış", %40 küçük ve ~2 kat hızlı versiyonu (66M parametre).
+- **RoBERTa-base:** BERT'in daha uzun ve daha fazla veriyle eğitilmiş versiyonu (125M parametre). Genelde daha güçlü ama daha yavaş.
+- **M4:** Aynı DistilBERT, ama metnin başına meta bilgi yazı olarak ekleniyor (`[LOGO: no] [COMPANY_PROFILE: empty] ...`). M3 ile M4 arasındaki **tek fark** meta bilgi, bu yüzden "meta ne katıyor?" sorusunun temiz testi (ablation).
+
+**Ayarlar (hepsinde aynı, değiştirmedik):** 3 epoch, öğrenme oranı 2e-5, batch 16, en fazla 512 token, seed 42, fp16. Dengesizlik için **ağırlıklı kayıp**: sahte ilandaki hata ≈ 4,6 kat ağır sayılıyor (√(10.613/499) ≈ 4,6; tam oran ~21 kat olurdu, bu çok agresif bulunduğu için yaygın orta yol olan karekök seçildi, ayrıca denenmedi). Her epoch sonunda validation'a bakılıyor ve **validation PR-AUC'u en iyi olan** checkpoint saklanıyor. Eşik yine validation'da seçiliyor; test setine hiç dokunulmuyor.
+
+**512 token sınırı:** Bu modeller bir seferde en fazla 512 token (kelime parçası) okuyabilir; fazlası kesilir. Test ilanlarının **%40'ı** bu sınırı aşıyor (sahte ve gerçekte oran aynı: %41 / %40). Başlık ve şirket profili başta olduğu için kesilen kısım genelde ilanın sonu (gereksinimler, yan haklar).
+
+### Projemde ne oldu
+
+Kaynaklar: `results/results_table.md`, `results/comparisons.md`, `results/preds_m3_*.csv`, `results/preds_m4_*.csv`
+
+**Eğitim:** RTX 4060 Laptop (8 GB) üzerinde. DistilBERT ~8 dk, RoBERTa ~15 dk. İlk denemede bir sorun çıktı: transformers 5.x, `kernels` paketi kuruluysa her eğitim/değerlendirme geçişinde Hugging Face'ten hazır GPU kodu ("hub kernel") indiriyor. İnternet bir an kopunca eğitim son adımda çöktü. Bunu kapattık (`USE_HUB_KERNELS=NO`, `use_kernels=False`) ve eğitimi tamamen çevrimdışı (`HF_HUB_OFFLINE=1`) çalıştırdık. Böylece sonuçlar "o gün Hub'da ne vardı"ya bağlı değil; **tekrarlanabilir**.
+
+**Test sonuçları (2.383 ilan, 107 sahte):**
+
+| Model | Precision | Recall | F1 [%95 GA] | PR-AUC [%95 GA] | Yakalanan / yanlış alarm |
+|---|---|---|---|---|---|
+| **M4 DistilBERT + meta** | 0,856 | **0,720** | **0,782** [0,720; 0,836] | 0,827 [0,764; 0,882] | 77 / 13 |
+| M1 TF-IDF (oversample) | 0,869 | 0,682 | 0,764 [0,696; 0,822] | **0,837** [0,779; 0,888] | 73 / 11 |
+| M1 TF-IDF (class weight) | 0,971 | 0,626 | 0,761 [0,681; 0,826] | 0,829 [0,769; 0,881] | 67 / 2 |
+| M3 DistilBERT | 0,877 | 0,664 | 0,755 [0,678; 0,820] | 0,810 [0,743; 0,868] | 71 / 10 |
+| M3b RoBERTa | 0,776 | 0,710 | 0,741 [0,674; 0,802] | 0,757 [0,679; 0,833] | 76 / 22 |
+
+**Paired bootstrap karşılaştırmaları (`comparisons.md`):**
+
+| Karşılaştırma | F1 farkı [%95 GA] | PR-AUC farkı [%95 GA] | Anlamlı mı? |
+|---|---|---|---|
+| M3 DistilBERT − M1 TF-IDF | −0,005 [−0,065; 0,057] | −0,016 [−0,068; 0,031] | Hayır |
+| M4 (+meta) − M3 | +0,026 [−0,017; 0,071] | +0,016 [−0,004; 0,039] | Hayır |
+| M4 − M1 oversample (en iyi ikisi) | +0,018 [−0,039; 0,080] | −0,009 [−0,053; 0,034] | Hayır |
+| RoBERTa − DistilBERT | −0,015 [−0,068; 0,040] | **−0,054** [−0,113; −0,001] | Sadece PR-AUC (sınırda) |
+
+**Yorum:**
+
+1. **H1 (transformer > TF-IDF) bu test setinde desteklenmiyor.** DistilBERT ile TF-IDF arasındaki fark sıfıra çok yakın ve anlamsız. Yani sızıntısız bölmede, 2014 tipi dolandırıcılıklar için TF-IDF zaten yeterince iyi. H1'in asıl sınavı Faz 7: **yeni tip** dolandırıcılıklarda bağlamı anlayan model daha iyi genelliyor mu?
+
+2. **"Metin kesiliyor, o yüzden geride" tahminimiz yanlış çıktı.** Test ilanlarını uzunluğa göre ayırınca:
+
+   | | Kısa ilanlar (≤512 token, 63 sahte) | Uzun ilanlar (>512 token, 44 sahte) |
+   |---|---|---|
+   | M1 TF-IDF (oversample) F1 | **0,708** | 0,846 |
+   | M3 DistilBERT F1 | 0,648 | 0,900 |
+   | M4 DistilBERT+meta F1 | 0,673 | **0,920** |
+
+   Transformer'lar, metnin bir kısmını göremedikleri **uzun** ilanlarda TF-IDF'ten daha iyi. Zorlandıkları yer **kısa** ilanlar; orada okunacak bağlam az, ve TF-IDF birkaç şüpheli kelimeyi yakalamakla yetiniyor. (Alt gruplar küçük, bu bir gözlem; anlamlılık testi değil.)
+
+3. **Modeller büyük ölçüde aynı ilanlarda yanılıyor.** 107 sahte ilandan 65'ini hem M1 hem M3 yakalıyor, **28'ini hiçbiri** yakalayamıyor; sadece M1'in yakaladığı 8, sadece M3'ün yakaladığı 6 ilan var. Bu 28 "kimsenin bulamadığı" ilan Faz 8'deki hata analizinin malzemesi.
+
+4. **H2 / meta ablation (M4 vs M3):** Meta eklemek F1'i +0,026, recall'u 0,664'ten 0,720'ye çıkarıyor (6 sahte ilan daha), ama fark **istatistiksel olarak anlamlı değil**. Faz 4'teki hükümle uyumlu: meta gerçek bir sinyal, ama metnin yanında küçük bir katkı. Hiçbir modeli "metayı ezberliyor" diye suçlayacak kanıt yok.
+
+5. **RoBERTa neden DistilBERT'ten kötü?** Daha büyük model her zaman daha iyi değil. 3 epoch ve sabit öğrenme oranıyla (ayar yapmadık) RoBERTa'nın validation PR-AUC'u epoch'lar boyunca 0,66 → 0,71 → 0,78 diye yavaş yükseldi; hâlâ öğreniyordu. Olasılıkları da çok düşük kalibre: validation'da seçilen eşik **0,031**, yani model sahte ilanlara bile düşük olasılık veriyor ve en çok yanlış alarmı (22) o veriyor. Hiperparametre araması yapmadık ve tek seed kullandık; bu bir sınırlılık olarak raporlanıyor. Projenin sorusu "en yüksek skor" değil, "aynı koşullarda kim nasıl davranıyor".
+
+**Kısa özet:** Sızıntısız bölmede bütün metin modelleri F1 ≈ 0,74–0,78 bandında ve aralarındaki farklar anlamsız. En iyi sayılar M4'te, ama "M4 en iyisi" demiyoruz; diyebileceğimiz şu: "transformer'lar, eski tip dolandırıcılıklarda TF-IDF'e üstünlük sağlamıyor".
+
+### Günlük hayattan örnek
+
+- **Transformer ve TF-IDF:** TF-IDF, bir mektubu kelimeleri kesip torbaya atarak inceleyen biri; "acil", "para", "havale" kelimelerini sayar. Transformer mektubu baştan sona **okuyan** biri. Dolandırıcılık mektupları çoğunlukla aynı kelimeleri kullanıyorsa kelime sayan da yeterince iyi iş çıkarır, ki bizim test setinde olan bu.
+- **Ön eğitim + ince ayar:** Türkçeyi zaten bilen birine "dolandırıcılık maili nasıl anlaşılır" kursu vermek ile bir bebeğe hem dili hem bu işi öğretmek arasındaki fark.
+- **Kısa ilanlar:** Üç satırlık bir SMS'in dolandırıcılık olup olmadığını anlamak, iki sayfalık bir sözleşmeden daha zordur. Bağlam azsa okuma becerisi az işe yarar.
+- **Büyük model her zaman iyi değil:** Daha güçlü bir arabayı alıp ayarlarına hiç dokunmadan, kısa bir pistte sadece üç tur atarsan eski arabanı geçemeyebilir.
+
+### Hobilerden örnek
+
+- **D&D:** TF-IDF, ilanları anahtar kelime listesiyle tarayan bir muhafız: "50 altın peşin", "gizli görev" görürse alarm verir. Transformer, ilanı okuyup **niyeti** anlamaya çalışan bir bilge (Insight check). Eski tuzakların hepsi aynı kalıp sözleri kullanıyorsa muhafız da bilge kadar iyi. Bilgenin farkı, **yeni** kalıplarla yazılmış tuzaklarda ortaya çıkmalı; bunu Faz 7'de test edeceğiz.
+- **Oyun (RoBERTa):** Yüksek seviyeli bir karakter alıp yeteneklerini hiç dağıtmadan ve sadece 3 dövüşle oynarsan, iyi build'lenmiş düşük seviyeli karakteri yenemeyebilirsin. Ham güç, ayar olmadan yetmiyor.
+- **Anime:** *Death Note*'ta L, Kira'yı sadece "kim öldü" listesine (kelime sayımı) bakarak değil, ölümlerin **zamanlamasından ve bağlamından** (attention) yakalar. Ama ipuçları zaten açıksa sıradan polis de suçluyu bulur. Transformer'ın değeri, ipuçlarının gizlendiği yeni vakalarda.
+
+---
+
 ## Sunum: Hocanın sorabileceği sorular
 
 Her faz bitince yeni sorular eklenir. Cevaplar sayılara dayanıyor; sayıların kaynağı parantez içinde.
@@ -395,3 +474,18 @@ C: M1 varyantları arasında F1 farkları istatistiksel olarak anlamlı değil (
 
 **S: Accuracy'niz %98, neden bunu ana sonuç yapmadınız?**
 C: Hep "gerçek" diyen model %95,5 alıyor. Aradaki 2,5 puanlık fark, 107 sahte ilandan 73'ünü yakalamakla hiçbirini yakalamamak arasındaki farkı gizliyor.
+
+**S: Transformer'lar neden TF-IDF'i geçemedi? Literatürde BERT hep daha iyi değil mi?**
+C: Sızıntısız (grup duyarlı) bölmede DistilBERT − TF-IDF F1 farkı −0,005 [−0,065; 0,057]; anlamsız. 2014 tipi sahte ilanlar büyük ölçüde aynı kalıp ifadeleri kullanıyor ve bunları kelime sayımı zaten yakalıyor. Literatürdeki farkların bir kısmı rastgele bölmedeki kopya sızıntısından da gelebilir (Faz 4 kontrol deneyi). Transformer'ın bağlam avantajının asıl test edileceği yer, yeni tip dolandırıcılıkları içeren stres seti (Faz 7).
+
+**S: 512 token sınırı yüzünden metni kesiyorsunuz, bu transformer'ı haksız yere dezavantajlı yapmıyor mu?**
+C: Test ilanlarının %40'ı sınırı aşıyor. Ama ölçtük: transformer'lar uzun ilanlarda (>512 token) TF-IDF'ten **daha iyi** (F1 0,900–0,920'ye karşı 0,846); zorlandıkları yer kısa ilanlar (0,648–0,673'e karşı 0,708). Yani kesme, geride kalmalarının sebebi değil.
+
+**S: Meta bilgisini eklemek (M4) işe yaradı mı?**
+C: F1 +0,026 ve recall 0,664 → 0,720 (6 sahte ilan daha), ama paired bootstrap aralığı [−0,017; 0,071] sıfırı içeriyor; anlamlı değil. Meta gerçek bir sinyal (M2 rastgeleden 7 kat iyi) ama metnin üstüne küçük bir şey ekliyor.
+
+**S: RoBERTa daha büyük model, neden DistilBERT'ten kötü?**
+C: Bütün transformer'lar aynı sabit ayarlarla (3 epoch, lr 2e-5) eğitildi; hiperparametre araması yapmadık. RoBERTa'nın validation PR-AUC'u son epoch'ta hâlâ artıyordu (0,66 → 0,71 → 0,78) ve olasılıkları kötü kalibre (validation eşiği 0,031). Daha uzun eğitimle muhtemelen iyileşir; tek seed ve ayarsız eğitim raporda sınırlılık olarak yazılıyor. Amacımız en yüksek skoru kovalamak değil, aynı koşullarda karşılaştırma yapmak.
+
+**S: Eğitim tekrarlanabilir mi?**
+C: Seed 42 sabit, bölme `processed.csv`'de dosya olarak duruyor ve eğitim çevrimdışı çalışıyor (`HF_HUB_OFFLINE=1`, hub kernel'ları kapalı). GPU'daki bazı işlemler bit düzeyinde deterministik olmadığı için tekrar çalıştırınca sayılar virgülden sonra birkaç binde oynayabilir; sonuçları değiştirecek büyüklükte değil.

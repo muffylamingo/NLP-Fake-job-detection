@@ -31,3 +31,4 @@ results/smoke/
 flagged/
 
 # the stress-test JSON files and results/*.csv are small and ARE committed
+logs/

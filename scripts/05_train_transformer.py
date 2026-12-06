@@ -20,6 +20,13 @@ import sys
 import time
 from pathlib import Path
 
+# transformers 5.x downloads "hub kernels" (remote compute kernels) by default
+# whenever the `kernels` package is installed, and re-fetches them each time
+# the model switches between train/eval. A network drop then crashes the run,
+# and remote kernels make results depend on whatever is on the Hub that day.
+# Disable them: plain PyTorch layers are reproducible and fast enough here.
+os.environ.setdefault("USE_HUB_KERNELS", "NO")
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -90,7 +97,8 @@ def main():
 
     model = AutoModelForSequenceClassification.from_pretrained(
         args.model, num_labels=2,
-        id2label={0: "legit", 1: "fraud"}, label2id={"legit": 0, "fraud": 1})
+        id2label={0: "legit", 1: "fraud"}, label2id={"legit": 0, "fraud": 1},
+        use_kernels=False)
 
     n_pos = int((train.fraudulent == 1).sum())
     n_neg = int((train.fraudulent == 0).sum())

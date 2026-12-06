@@ -67,7 +67,7 @@ docs/                     proposal, rehber, rapor taslağı
 - [x] Faz 2: ön işleme + split (grup duyarlı ana bölme + rastgele kontrol bölmesi; sızıntı %37 → %0)
 - [x] Faz 3: klasik modeller (M1 ×3, M2 + kontrol m1_tfidf_lr_randomsplit; val sonuçları results/classical_val.md)
 - [x] Faz 4: sonuç tablosu script'i (results_table, imbalance_table, metric_conventions, control_split, comparisons)
-- [ ] Faz 5: transformer (M3a, M4, M3b)
+- [x] Faz 5: transformer (M3a, M4, M3b; hub kernels kapalı + HF_HUB_OFFLINE=1; test F1 0,74–0,78, M1 ile farklar anlamsız → H1 testte desteklenmiyor)
 - [ ] Faz 6: stres seti üretimi
 - [ ] Faz 7: stres testi değerlendirme
 - [ ] Faz 8: açıklanabilirlik + hata analizi
