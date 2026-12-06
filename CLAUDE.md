@@ -55,7 +55,7 @@ docs/                     proposal, rehber, rapor taslağı
 - Transformer eğitimi: NVIDIA GPU varsa yerelde `scripts/05_train_transformer.py`, yoksa Colab'da aynı script (rehber Faz 5).
 - `scripts/05_train_transformer.py` hazır geldi ama henüz GPU'da çalıştırılmadı; ilk çalıştırmada API hatası çıkarsa script'i düzelt, veri sözleşmesine dokunma.
 
-- Bu makine: RTX 4060 Laptop 8 GB, Python 3.13, torch cu128 → transformer'lar yerelde varsayılan ayarlarla (rehber 5A).
+- Bu makine: RTX 4060 Laptop 8 GB, Python 3.13, torch 2.11+cu128 (requirements CPU torch çekerse `pip uninstall torch` + cu128 index ile yeniden kur) → transformer'lar yerelde varsayılan ayarlarla (rehber 5A).
 - Teslim tarihi: 11 Aralık 2026.
 
 ## Durum (her faz bitince güncelle)

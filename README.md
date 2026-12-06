@@ -8,8 +8,10 @@ synthetic stress-test set. See `docs/proposal.pdf`.
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate    |    macOS/Linux: source .venv/bin/activate
+# install PyTorch FIRST (otherwise a dependency pulls the CPU-only build from PyPI),
+# e.g. for an NVIDIA GPU:
+pip install torch --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt
-# then install PyTorch with the command from https://pytorch.org/get-started/locally/
 pytest -q
 ```
 
