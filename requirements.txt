@@ -1,0 +1,15 @@
+# PyTorch is NOT listed here: install it separately with the command from
+# https://pytorch.org/get-started/locally/ (CUDA build if you have an NVIDIA GPU).
+pandas
+numpy
+scikit-learn
+imbalanced-learn
+matplotlib
+joblib
+kagglehub
+transformers
+datasets
+accelerate
+shap
+gradio
+pytest

@@ -1,0 +1,33 @@
+# environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# secrets / local config (never commit)
+.env
+kaggle.json
+.claude/settings.local.json
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# large / regenerable files
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+checkpoints/
+results/smoke/
+*.zip
+.gradio/
+flagged/
+
+# the stress-test JSON files and results/*.csv are small and ARE committed
