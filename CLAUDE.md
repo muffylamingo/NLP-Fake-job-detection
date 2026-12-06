@@ -60,7 +60,7 @@ docs/                     proposal, rehber, rapor taslağı
 
 ## Durum (her faz bitince güncelle)
 - [x] Faz 0: kurulum (venv, git, .gitignore, docs/OGRENME.md)
-- [ ] Faz 1: veri indirme + EDA
+- [x] Faz 1: veri indirme + EDA (bulgu: #URL_/#EMAIL_/#PHONE_ hash parmak izleri; sahte ilanların %32si yakın-kopya kampanya)
 - [ ] Faz 2: ön işleme + split
 - [ ] Faz 3: klasik modeller (M1 ×3, M2)
 - [ ] Faz 4: sonuç tablosu script'i

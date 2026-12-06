@@ -48,7 +48,7 @@ Bir faz bitince bölümü buraya eklenir. Sayılar her zaman `results/` altında
 | Faz | Konu | Durum |
 |---|---|---|
 | 0 | Kurulum: venv, git, GPU | ✅ |
-| 1 | Veri indirme + keşifsel analiz (EDA) | ⏳ |
+| 1 | Veri indirme + keşifsel analiz (EDA) | ✅ |
 | 2 | Ön işleme + train/val/test bölme | ⏳ |
 | 3 | Klasik modeller (M1 ×3, M2) | ⏳ |
 | 4 | Sonuç tablosu, güven aralıkları | ⏳ |
@@ -97,3 +97,49 @@ Stres seti JSON'ları ve sonuç tabloları ise küçük ve **elle/emekle üretil
 - **Oyun (seed):** Minecraft'ta aynı **world seed**'i giren herkes aynı dünyayı görür. Bizim `seed=42` de aynı bölmeyi ve aynı sonuçları garantiliyor.
 - **D&D (venv):** Her kampanyanın kendi karakter sayfası ve kural seti (homebrew) vardır. Bir kampanyadaki ev kuralı öbürüne sızmaz; venv de projeleri böyle ayırır.
 - **Anime (GPU):** GPU, *Naruto*'daki **gölge klonları** gibi: tek bir güçlü ninja (CPU) yerine binlerce klon aynı anda basit işleri (çarpma) yapar.
+
+---
+
+## Faz 1: Veri indirme + Keşifsel Veri Analizi (EDA)
+
+### Konu
+
+**EDA (Exploratory Data Analysis):** Model kurmadan önce veriye bakmak: kaç örnek var, sınıflar dengeli mi, hangi alanlar boş, sınıflar arasında gözle görülür farklar neler? Amaç iki şey: (1) modelin neyi öğrenebileceğini önceden tahmin etmek, (2) **tuzakları** (sızıntı, kısayol, kopya veri) model kandırmadan önce yakalamak.
+
+**Sınıf dengesizliği (class imbalance):** Bir sınıf çok nadir olduğunda "hep çoğunluk sınıfını söyle" stratejisi yüksek doğruluk (accuracy) alır ama hiçbir işe yaramaz. Bu yüzden accuracy yerine sahte sınıfın precision / recall / F1 değerlerine ve PR-AUC'a bakacağız.
+
+**Eksik değer bir sinyal olabilir:** "Şirket profili boş" bilgisi, profilin içeriği kadar önemli olabilir. Ama bu bir **kısayol** (shortcut) riskidir: model ilanı anlamadan "boşsa sahte" demeyi öğrenebilir, dolandırıcı da sadece o alanı doldurarak modeli atlatır.
+
+**Log-oran (log ratio):** "En sık kelimeler" iki sınıfta da aynı çıkar (work, experience, team), çünkü her iş ilanında bunlar geçer. Bir kelimenin bir sınıfta **diğerine göre ne kadar fazla** geçtiğine bakmak çok daha bilgilendiricidir: `log(sahtede sıklığı / gerçekte sıklığı)`.
+
+**Veri sızıntısı (data leakage):** Modelin test sırasında, gerçek hayatta elinde olmayacak bir ipucunu kullanması. Sonuç olarak skor şişer ama model gerçekte o kadar iyi değildir.
+
+### Projemde ne oldu
+
+Kaynak: `results/eda_summary.md`, `results/figures/eda_*.png`
+
+- **Boyut ve denge:** 17.880 ilan, 866 sahte (**%4,84**). Her şeye "gerçek" diyen model %95,2 accuracy alır, F1'i ise 0 olur.
+- **En güçlü meta farkı:** Şirket profili sahte ilanların **%67,8'inde boş**, gerçeklerin sadece %16'sında. Şirket logosu gerçeklerin %81,9'unda, sahtelerin sadece %32,7'sinde var. Bu, **M2'nin (sadece meta) güçlü çıkacağının** ve H2'nin muhtemelen destekleneceğinin ilk işareti.
+- **Metin uzunluğu:** Sahte ilanlar biraz daha kısa (medyan 845'e karşı 1.027 karakter), ama dağılımlar büyük ölçüde örtüşüyor; tek başına güçlü bir sinyal değil.
+- **Anonimleştirilmiş iletişim bilgisi:** EMSCAD'de linkler, e-postalar ve telefonlar `#EMAIL_9f3a...#` gibi hash'li yer tutuculara çevrilmiş. Sahte ilanlarda e-posta (%20 vs. %7) ve telefon (%9 vs. %3) daha sık. Bu meşru bir sinyal: dolandırıcı seni platform dışına çekmek ister. **Ama** aynı e-posta hash'i 38 sahte ilanda, aynı URL hash'i 85 sahte ilanda geçiyor. Bunlar dolandırıcının **parmak izi**. Model bunları ezberlerse "dolandırıcılığı" değil "bu kişiyi" tanımayı öğrenir. → Faz 2'de hepsini tek tip `[EMAIL]`, `[URL]`, `[PHONE]` yapacağız. Böylece "e-posta var" bilgisi korunur, kimlik gider; stres setiyle de aynı biçimde olur.
+- **Projenin en önemli EDA bulgusu: sahte ilanlar "kampanya" hâlinde geliyor.** Sahte ilanlarda en orantısız geçen kelimeler genel dolandırıcılık kelimeleri değil:
+  - Taklit edilen şirket adları: *aker, subsea, accion, novation, expro, aecom, netgear*
+  - Aynı şekilde tekrarlanan yazım hataları: *recruitng, makeing, fiit, bonues* (her biri tam 35–43 kez)
+
+  Yani bir dolandırıcı aynı şablonu onlarca kez küçük değişikliklerle yayınlamış. Tam kopyaları sildikten sonra bile sahte ilanların **%32'sinin %90'dan fazla benzeyen bir kardeşi** var. Rastgele bölmede bu kardeşlerden biri train'e, biri test'e düşerse model test ilanını "hatırlar"; skor şişer.
+- **Gerçek ilanlarda da kısayol var:** *greece, athens, berlin, european, tefl* gibi kelimeler. EMSCAD Yunan bir şirketin (Workable) sisteminden toplandığı için gerçek ilanlarda Avrupa/Yunanistan ağırlıklı. Model "Yunanistan geçiyorsa gerçek" diye bir coğrafya kısayolu öğrenebilir.
+
+### Günlük hayattan örnek
+
+- **Dengesizlik:** Havalimanında bavulların %99,9'u temiz. "Hepsi temiz" diyen bir güvenlik görevlisi %99,9 doğruluğa sahip ama tek işi olan şeyi (tehlikeli bavulu bulmayı) hiç yapmıyor.
+- **Eksik alan sinyali:** Sana gelen bir iş teklifinde şirket adı, web sitesi, adres yoksa şüphelenirsin. Ama bunu bilen bir dolandırıcı sahte bir şirket profili yazıp bu kontrolü kolayca geçer.
+- **Parmak izi / kampanya:** Polis bir dolandırıcıyı telefon numarasından yakalıyor. Bu, o dolandırıcı için işe yarar; ama numarasını değiştiren yeni bir dolandırıcıyı yakalamaz. Polis "dolandırıcılığın yöntemini" değil, "bir numarayı" öğrenmiş olur.
+- **Kopya veri:** Sınavda, çalışma kâğıdındaki soruların aynısı çıkarsa yüksek not alırsın ama konuyu bildiğin kanıtlanmaz.
+
+### Hobilerden örnek
+
+- **D&D (dengesizlik):** Zindandaki sandıkların 20'de biri **mimic**. "Hiçbir sandık mimic değildir" diyen oyuncu %95 haklı çıkar... ve ilk mimic'te ölür. Önemli olan %95 değil, o %5'i yakalamak.
+- **D&D (parmak izi):** DM, kampanyadaki her hain NPC'ye tembellikten "Gary" adını veriyor. Oyuncular kısa sürede "Gary = hain" demeyi öğrenir; olay örgüsünü çözmeyi değil. *(Gerçekten de "gary" kelimesi sahte ilanlarda en orantısız geçen 16. kelime çıktı!)* Yeni bir DM'in haini "Bob" olursa bu oyuncular hiçbir şey fark etmez.
+- **Oyun (kopya veri ve ezber):** Bir speedrunner bir bölümü ezberleyerek çok hızlı bitirir. Bu, oyunu iyi oynadığını göstermez; **randomizer** (rastgele harita) açınca gerçek beceri ortaya çıkar. Bizim yakın-kopya temizliğimiz ve stres setimiz, modelin "randomizer modu".
+- **Oyun (kısayol):** Bir oyunda düşmanlar hep kırmızı zırh giyiyorsa "kırmızı = düşman" diye ateş edersin. Mavi zırhlı bir casus gelince fark etmezsin. Logo/şirket profili de bizim "kırmızı zırhımız".
+- **Anime:** *Death Note*'ta L, Kira'yı yaptığı öldürmelerin **örüntüsünden** (saatler, kurbanlar) bulur; tek bir ipucuna (yüz, isim) bağlı kalmaz. Biz de modelin tek bir yüzeysel ipucuna değil, dolandırıcılığın örüntüsüne bakmasını istiyoruz.
