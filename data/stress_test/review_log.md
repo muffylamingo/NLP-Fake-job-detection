@@ -24,8 +24,33 @@ These are not deletions; they are decisions the reviewer should confirm or overr
 - **Very obvious scams** (e.g. ST-007, all lower case with "!!" and Telegram). Kept on purpose
   so the set covers both crude and subtle scams.
 
+## Review status
+
+- 7 Dec 2026: stratified random sample of 45 postings (3 per type, seed 42; IDs in
+  `review_sample.csv`, texts in `review_sample.md`). The author started reading; a second,
+  independent LLM was used as an extra checker on the same 45 postings. Its findings were
+  verified against the posting text before any decision.
+- Keyword scan of all 154 fraud postings for a visible scam mechanism (payment, deposit,
+  cheque, ID / bank data, parcel forwarding, chat-only hiring). Postings with few hits were
+  re-read; all but the two below show their mechanism clearly.
+- Rule: postings are **deleted, never edited**, because model predictions on this set had
+  already been computed. Editing texts after seeing predictions would tune the test set.
+  Deletion criterion is fixed in advance: label not supported by the text, unrealistic,
+  inconsistent, or near-copy.
+- Reading of the remaining postings by the author: in progress.
+
 ## Decisions
 
-<!-- Example: - DELETE fraud_task_scam_01 #7 — unrealistic, reads like a parody -->
+<!-- Format: - DELETE <batch> #<position> — <reason> -->
 
-_Review not yet done._
+- DELETE fraud_fake_recruiter_01 #9 — ST-141: no scam mechanism in the text ("registration
+  with our agency is required" is normal agency practice; no fee, data request or chat-only
+  contact), so the fraud label is not supported. Found by the second-LLM check, confirmed by the author.
+
+## Notes (kept)
+
+- ST-016 (`task_scam`): rating tasks plus a paid "certificate" course, so it mixes task scam
+  and upfront fee. Kept: clearly fraudulent; the per-type table lists it under task_scam.
+- ST-058 (`fake_check`): on-site office role but the cheque arrives before the start date.
+  Kept: real scams are often inconsistent like this.
+- ST-024 / ST-026 (`reshipping`): similar mechanism, different wording and company; not near-copies.

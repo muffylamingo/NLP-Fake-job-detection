@@ -9,7 +9,7 @@ Checks every batch in data/stress_test/raw/ against its slots in data/stress_tes
 Postings deleted during manual review are listed in data/stress_test/review_log.md
 (lines starting with "- DELETE <batch> #<pos>") and are skipped.
 
-Then it writes data/stress_test/stress_test.csv with job_id ST-001..., text, text_meta,
+Then it writes data/stress_test/stress_test.csv with job_id ST-<slot number> (stable under deletions), text, text_meta,
 split="stress", and prints class / type counts and metadata means per class.
 
 Run:  python scripts/07b_build_stress_set.py            (all 30 batches must exist)
@@ -120,7 +120,8 @@ def main():
         return
 
     df = df.replace("", None)
-    df.insert(0, "job_id", [f"ST-{i + 1:03d}" for i in range(len(df))])
+    # job_id follows the slot (S142 -> ST-142), so IDs stay stable when postings are deleted
+    df.insert(0, "job_id", "ST-" + df["slot_id"].str[1:])
     df["text"] = df.apply(build_text, axis=1)
     df["text_meta"] = df.apply(meta_prefix, axis=1) + df["text"]
     df["split"] = "stress"
