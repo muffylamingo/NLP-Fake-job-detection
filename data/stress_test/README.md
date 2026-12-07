@@ -68,6 +68,10 @@ Every posting was read by the project author. Postings judged unrealistic, inter
 inconsistent, or too similar to another posting are listed in `review_log.md` as
 `- DELETE <batch> #<position> — <reason>` and are skipped when the set is rebuilt.
 
+**After manual review: 304 postings (152 fraud, 152 legit).** Two fraud postings were deleted
+because the text did not support the label (ST-135, ST-141; see `review_log.md`). Metadata
+shares stay equal (e.g. logo 0.500 / 0.500, remote 0.401 / 0.408).
+
 ## Known limitations (state these in the report)
 
 1. **Single synthetic author.** All postings come from one LLM, so both classes share its

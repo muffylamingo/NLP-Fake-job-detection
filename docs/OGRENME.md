@@ -53,8 +53,8 @@ Bir faz bitince bölümü buraya eklenir. Sayılar her zaman `results/` altında
 | 3 | Klasik modeller (M1 ×3, M2) | ✅ |
 | 4 | Sonuç tablosu, güven aralıkları | ✅ |
 | 5 | Transformer'lar (M3, M4) | ✅ |
-| 6 | Modern stres seti üretimi | ⏳ |
-| 7 | Stres testi değerlendirmesi | ⏳ |
+| 6 | Modern stres seti üretimi | ✅ |
+| 7 | Stres testi değerlendirmesi | ✅ |
 | 8 | Açıklanabilirlik + hata analizi | ⏳ |
 | 9 | Gradio demo | ⏳ |
 | 10 | Rapor taslağı | ⏳ |
@@ -432,6 +432,104 @@ Kaynaklar: `results/results_table.md`, `results/comparisons.md`, `results/preds_
 
 ---
 
+## Faz 6: Modern Stres Seti (sentetik veri üretimi)
+
+### Konu
+
+**Dağılım kayması (distribution shift):** Model, eğitildiği verideki kalıpları öğrenir. Dünya değişince (yeni dolandırıcılık türleri, yeni kanallar, yeni dil) gerçek hayattaki veri eğitim verisine benzemez olur. Normal test seti bunu ölçemez, çünkü eğitim verisiyle aynı dönemden gelir. **Stres testi**, modeli bilerek farklı ve zor bir veriyle sınamaktır.
+
+**Neden sentetik veri?** EMSCAD 2012–2014 dönemine ait. Bugünün dolandırıcılıklarını (kripto ile ödenen "like at" görevleri, WhatsApp/Telegram mülakatları, sahte çek) içeren etiketli ve açık bir veri seti yok. Proposal'daki plan gereği bu ilanları **tek bir dil modeliyle** ürettik ve elle gözden geçirdik.
+
+**Kısayolu kapatmak:** İlanları yazan model, meta bilgileri (logo, maaş, şirket tanıtımı...) de kendisi seçseydi farkında olmadan sahte ilanları "logosuz, tanıtımsız" yapardı. O zaman sadece metaya bakan bir model bile kazanırdı ve test, metni anlamayı ölçmezdi. Bu yüzden meta değerleri önceden **kura ile** dağıtıldı ve iki sınıfa birebir aynı oranlar verildi.
+
+### Projemde ne oldu
+
+Kaynaklar: `data/stress_test/README.md`, `PROMPT_TEMPLATE.md`, `slots.csv`, `review_log.md`, `scripts/07a_stress_slots.py`, `scripts/07b_build_stress_set.py`
+
+- **306 ilan yazıldı:** 7 dolandırıcılık tipi × 22 (task_scam, reshipping, fake_check, messaging_app_interview, upfront_fee, identity_harvest, fake_recruiter) ve 8 gerçek iş kategorisi × 19 (yazılım, sağlık, perakende, lojistik, eğitim, uzaktan destek, staj, yarı zamanlı).
+- **Aynı yazar, aynı şablon:** Hepsini aynı model (Claude Opus 5.5) aynı şablonla yazdı. Sahte ilanların bir kısmı profesyonel ve ince yazıldı; gerçek ilanların bir kısmına bilerek "acil alım", "deneyim gerekmez" gibi şüpheli görünen ifadeler kondu (zor negatifler).
+- **Meta kurayla dağıtıldı:** Logolu ilan oranı iki sınıfta da %50,0; uzaktan çalışma oranı %40,1'e karşı %40,8; açıklama uzunluğu ortalaması 600'e karşı 611 karakter.
+- **Otomatik kontroller:** Script her ilanı kontrol ediyor: alanlar doğru mu, meta kurayla aynı mı, uzunluk hedef aralıkta mı, gerçek telefon/e-posta/link kalmış mı, başlık tekrarı var mı. Kopya kontrolünde en benzer iki stres ilanı arasındaki benzerlik 0,21; herhangi bir stres ilanının EMSCAD'e en yüksek benzerliği 0,17 (kopya eşiğimiz 0,8).
+- **İnceleme:** Her tipten rastgele 3 ilan seçildi (45 ilan). Bu örneklemi yazar okudu; ikinci bir dil modeli ek kontrolcü olarak kullanıldı. Ayrıca 154 sahte ilanın hepsi "dolandırıcılık mekanizması metinde görünüyor mu?" diye tarandı. Etiketi metinle desteklenmeyen **2 ilan silindi** (ST-135, ST-141). **Son set: 304 ilan, 152 sahte, 152 gerçek.**
+- **Kural: silme var, düzenleme yok.** Modellerin bu setteki tahminleri inceleme bitmeden görülmüştü. Tahminleri gördükten sonra metin değiştirmek, test setini sonuca göre ayarlamak olurdu.
+- **Sınırlılıklar:**
+  - Tek bir yapay zekâ yazdığı için üslup tek tip olabilir.
+  - İlanlar EMSCAD'den kısa: ortalama 126 kelimeye karşı 371.
+  - Sahte ilan oranı %50, EMSCAD'de %4,5. Bu yüzden F1 ve precision iki set arasında kıyaslanamaz.
+
+### Günlük hayattan örnek
+
+- **Stres testi:** Ehliyet sınavını hep güneşli havada, boş yollarda geçen biri ilk karlı gecede zorlanır. Sürücü kursunun asıl sınavı, hiç görmediği koşullardır.
+- **Meta kurası:** Bir tadım yarışmasında bütün şaraplar aynı şişeye konur. Etiket, şişe ve fiyat görünmez. Jüri sadece tadına bakarak karar vermek zorunda kalır.
+- **Silme, düzenleme değil:** Sınav kâğıtları okunduktan sonra "şu soru kötüydü" diye soru iptal edilebilir. Ama soruyu, öğrencilerin cevaplarına bakıp değiştirmek hile olur.
+
+### Hobilerden örnek
+
+- **D&D:** Dungeon Master oyuncuların hiç görmediği yeni bir canavar tasarlar. Eski Monster Manual'daki canavarları ezberleyen oyuncu, yeni canavarın zayıf noktasını bilmez. Stres seti, katibe getirdiğimiz "yeni canavar".
+- **Oyun:** Bir oyunun yeni sezonunda (patch) meta değişir. Eski sezonun en iyi taktikleri yeni sezonda işe yaramaz. Eski sezonun verisiyle eğitilen bir bot, yeni sezonda kaybetmeye başlar.
+- **Anime:** *Hunter x Hunter*'daki Hunter sınavında her aşama öncekinden farklı bir beceri ister. Sınav, adayın ezberini değil uyum sağlama yeteneğini ölçer.
+
+---
+
+## Faz 7: Stres Testi Değerlendirmesi (H3)
+
+### Konu
+
+**Eşiği değiştirmeden test:** Her modelin eşiği EMSCAD validation'da seçildi ve stres setine **aynen** uygulandı. Gerçek hayatta da model kurulduktan sonra eşik her gün yeniden ayarlanmaz.
+
+**Hangi metrik?** Stres setinde sahte oranı %50, EMSCAD testinde %4,5. Precision ve F1 bu orana bağlıdır; iki set arasında kıyaslanamaz. Bu yüzden orana bağlı olmayan üç ölçüye bakılır:
+- **Recall (yakalama oranı):** Sahte ilanların yüzde kaçı yakalandı?
+- **Yanlış alarm oranı:** Gerçek ilanların yüzde kaçına "sahte" dendi?
+- **ROC-AUC:** Model, rastgele bir sahte ilana rastgele bir gerçek ilandan daha yüksek şüphe puanı veriyor mu? 1,0 mükemmel, 0,5 yazı-tura.
+
+### Projemde ne oldu
+
+Kaynaklar: `results/stress_results.md`, `results/stress_comparisons.md`, `results/stress_by_type.md`, `results/figures/stress_by_type.png`, `scripts/08_eval_stress.py`
+
+**Önce kontrol:** Kaydedilmiş beş modelin EMSCAD test tahminlerini birebir tekrar ürettiği doğrulandı (fark 0,0000). Yani aşağıdaki düşüş koddan değil, veriden geliyor.
+
+| Model | Recall: EMSCAD test → stres | Yanlış alarm: test → stres | ROC-AUC: test → stres [%95 GA] |
+|---|---|---|---|
+| M1 TF-IDF | 0,626 → **0,086** | 0,001 → 0,013 | 0,966 → **0,633** [0,576; 0,694] |
+| M3 DistilBERT | 0,664 → **0,138** | 0,004 → 0,020 | 0,970 → **0,613** [0,553; 0,673] |
+| M4 DistilBERT + meta | 0,720 → **0,237** | 0,006 → 0,020 | 0,972 → **0,654** [0,593; 0,712] |
+| M3b RoBERTa | 0,710 → **0,197** | 0,010 → 0,066 | 0,968 → **0,574** [0,510; 0,636] |
+| M2 sadece meta | 0,486 → 0,105 | 0,045 → 0,105 | 0,876 → 0,504 (tasarım gereği yazı-tura) |
+
+**Yorum:**
+
+1. **H3'ün ilk kısmı güçlü şekilde destekleniyor: bütün modeller çöküyor.** Eski ilanlarda sahtelerin %63–72'sini yakalayan modeller, yeni tip dolandırıcılıkların sadece %9–24'ünü yakalıyor. Yanlış alarm oranları ise düşük kalıyor (%1–7). Yani modeller her şeye alarm vermiyor; **yeni dolandırıcılıkları hiç fark etmiyorlar**. ROC-AUC'nin 0,97'den 0,57–0,65'e inmesi, sorunun eşikte değil modelin "sahte" kavramında olduğunu gösteriyor. Eşiği düşürmek de kurtarmaz.
+
+2. **H3'ün ikinci kısmı ("transformer'lar daha az düşer") zayıf.** DistilBERT, TF-IDF'ten 5 puan fazla yakalıyor (+0,052 [0,006; 0,101], anlamlı ama küçük). Sıralama yeteneklerinde ise fark yok (ROC-AUC farkı −0,021 [−0,081; 0,039]).
+
+3. **Hangi tipler kaçıyor?** 2014'te pek olmayan tipler neredeyse hiç yakalanmıyor:
+
+   | Tip | Yakalama aralığı |
+   |---|---|
+   | upfront_fee (peşin ücret) | %0–9 |
+   | fake_recruiter (sahte işe alım uzmanı) | %0–10 |
+   | messaging_app_interview (WhatsApp/Telegram mülakatı) | %5–18 |
+   | task_scam (kripto görev dolandırıcılığı) | %5–23 |
+
+   2014'te de var olan tipler daha iyi yakalanıyor: identity_harvest (kimlik toplama) %14–45, fake_check (sahte çek) %14–36. Bu, "model eski kalıpları tanıyor, yenileri tanımıyor" açıklamasını destekliyor.
+
+4. **M4 neden M3'ten iyi?** Stres setinde meta bilgisi sınıfla ilişkisiz, yani metanın kendisi yardım edemez. M4'ün farkı (recall +0,100, ROC-AUC +0,040) büyük ihtimalle ayrı bir eğitim çalıştırmasının metni biraz farklı öğrenmesinden geliyor. Tek seed ile bunu metaya bağlayamayız; raporda sınırlılık olarak yazılıyor.
+
+5. **Dürüst uyarı:** Düşüşün bir kısmı yeni dolandırıcılık **tiplerinden**, bir kısmı ilanları bir yapay zekânın **yazmış olmasından** (farklı üslup, daha kısa metinler) gelebilir. Bu ikisini tam ayıramıyoruz. Gerçek ilanlarda yanlış alarmın düşük kalması ve eski tiplerin daha iyi yakalanması, açıklamanın en azından bir kısmının tip yeniliği olduğunu gösteriyor.
+
+### Günlük hayattan örnek
+
+- **Antivirüs:** İmza tabanlı eski bir antivirüs bilinen virüsleri mükemmel yakalar, ama yeni çıkmış bir virüse "temiz" der. Bizim modeller de 2014'ün dolandırıcılıklarını tanıyor, 2026'nınkileri tanımıyor.
+- **Banka dolandırıcılığı:** Eskiden dolandırıcılar mektupla "mirasa konacaksınız" diye yazardı. Bugün SMS ile kargo linki gönderiyorlar. Mektup dolandırıcılığını tanımayı öğrenen biri, kargo SMS'ine kanabilir.
+
+### Hobilerden örnek
+
+- **D&D:** Lonca katibi 10 yıl önceki tuzak ilanlarını mükemmel tanıyor: "50 altın peşin ekipman ücreti". Ama yeni nesil tuzakçılar artık "büyülü kristalle ödenen görev" ve "fısıltı taşıyla gizli mülakat" kullanıyor. Katip bunlara bakıp "normal ilan" diyor. Bilge (transformer) muhafızdan (TF-IDF) biraz daha iyi, ama o da çoğunu kaçırıyor.
+- **Oyun:** Eski sezonun replay'leriyle eğitilmiş bir anti-cheat sistemi, yeni çıkan hile türünü yakalayamaz. Çözüm, sistemi yeni örneklerle düzenli olarak yeniden eğitmek.
+- **Anime:** *Naruto*'da Kakashi'nin Sharingan'ı gördüğü tekniği kopyalayabilir. Ama hiç görmediği bir kekkei genkai karşısında hazırlıksız yakalanır. Model de sadece "gördüğü" dolandırıcılıkları tanıyor.
+
+---
+
 ## Sunum: Hocanın sorabileceği sorular
 
 Her faz bitince yeni sorular eklenir. Cevaplar sayılara dayanıyor; sayıların kaynağı parantez içinde.
@@ -489,3 +587,18 @@ C: Bütün transformer'lar aynı sabit ayarlarla (3 epoch, lr 2e-5) eğitildi; h
 
 **S: Eğitim tekrarlanabilir mi?**
 C: Seed 42 sabit, bölme `processed.csv`'de dosya olarak duruyor ve eğitim çevrimdışı çalışıyor (`HF_HUB_OFFLINE=1`, hub kernel'ları kapalı). GPU'daki bazı işlemler bit düzeyinde deterministik olmadığı için tekrar çalıştırınca sayılar virgülden sonra birkaç binde oynayabilir; sonuçları değiştirecek büyüklükte değil.
+
+**S: Stres setini kendiniz ürettiniz. Bu adil bir test mi?**
+C: Etiketli, güncel bir sahte ilan veri seti yok; proposal'daki plan da buydu. Adil olması için üç önlem aldık: (1) iki sınıf aynı model ve aynı şablonla yazıldı; (2) meta bilgileri kurayla dağıtıldı, iki sınıfta birebir aynı oranlar var (logo %50'ye %50); (3) kopya kontrolü yapıldı (EMSCAD'e en yüksek benzerlik 0,17). Sınırlılığı da açıkça yazıyoruz: tek bir yapay zekâ yazdığı için düşüşün bir kısmı üslup farkından gelebilir.
+
+**S: İlanları nasıl gözden geçirdiniz?**
+C: Her tipten rastgele 3 ilan (45 ilan) okundu, ikinci bir dil modeli ek kontrolcü olarak kullanıldı, 154 sahte ilanın tamamı "dolandırıcılık mekanizması metinde görünüyor mu?" diye tarandı. Etiketi metinle desteklenmeyen 2 ilan silindi. Kararların hepsi `data/stress_test/review_log.md`'de. Tahminler görüldükten sonra hiçbir ilan düzenlenmedi; sadece önceden belirlenmiş kuralla silindi.
+
+**S: Stres setinde F1 0,16–0,38'e düşüyor. Bunu EMSCAD'deki 0,76 ile kıyaslayabilir miyiz?**
+C: Hayır. Stres setinde sahte oranı %50, EMSCAD testinde %4,5; F1 ve precision bu orana bağlı. Bu yüzden orana bağlı olmayan recall, yanlış alarm oranı ve ROC-AUC'ye bakıyoruz. Recall 0,63–0,72'den 0,09–0,24'e, ROC-AUC 0,97'den 0,57–0,65'e iniyor.
+
+**S: Belki eşik yanlış? Stres setinde eşiği yeniden ayarlasanız?**
+C: Eşiği test verisinde ayarlamak hile olur. Ayrıca ROC-AUC eşikten bağımsız ve o da 0,57–0,65'e düşüyor. Yani model hangi eşikte olursa olsun yeni dolandırıcılıkları gerçek ilanlardan iyi ayıramıyor.
+
+**S: M2 (sadece meta) stres setinde yazı-tura seviyesine düştü. Bu, metanın işe yaramadığını mı gösterir?**
+C: Hayır. Stres setinde meta bilgisini bilerek sınıftan bağımsız dağıttık, yani M2'nin düşmesi tasarım gereği ve bir bulgu değil. Bu tasarımın amacı, diğer modellerin başarısının metadan değil metinden gelmesini sağlamaktı.

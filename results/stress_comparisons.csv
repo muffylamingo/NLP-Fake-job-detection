@@ -1,9 +1,9 @@
 A,B,metric,diff,diff_95ci,significant
-m3_distilbert,m1_tfidf_lr,recall,0.05230355174366343,"[0.000, 0.102]",no
-m3_distilbert,m1_tfidf_lr,roc_auc,-0.019830538105258283,"[-0.078, 0.037]",no
-m4_distilbert_meta,m3_distilbert,recall,0.10009540068128626,"[0.055, 0.150]",yes
-m4_distilbert_meta,m3_distilbert,roc_auc,0.03995308174972984,"[0.006, 0.075]",yes
-m3_roberta,m3_distilbert,recall,0.058930750079561445,"[0.013, 0.108]",yes
-m3_roberta,m3_distilbert,roc_auc,-0.03815123040936422,"[-0.087, 0.011]",no
-m4_distilbert_meta,m1_tfidf_lr,recall,0.1523989524249497,"[0.092, 0.222]",yes
-m4_distilbert_meta,m1_tfidf_lr,roc_auc,0.02012254364447156,"[-0.040, 0.083]",no
+m3_distilbert,m1_tfidf_lr,recall,0.051763153407445195,"[0.006, 0.101]",yes
+m3_distilbert,m1_tfidf_lr,roc_auc,-0.02119644965981712,"[-0.081, 0.039]",no
+m4_distilbert_meta,m3_distilbert,recall,0.10047828577740223,"[0.055, 0.152]",yes
+m4_distilbert_meta,m3_distilbert,roc_auc,0.0401359690663489,"[0.009, 0.074]",yes
+m3_roberta,m3_distilbert,recall,0.06010547302591342,"[0.013, 0.107]",yes
+m3_roberta,m3_distilbert,roc_auc,-0.03887432012940267,"[-0.087, 0.009]",no
+m4_distilbert_meta,m1_tfidf_lr,recall,0.15224143918484742,"[0.093, 0.222]",yes
+m4_distilbert_meta,m1_tfidf_lr,roc_auc,0.01893951940653178,"[-0.042, 0.083]",no

@@ -8,7 +8,7 @@ Share of postings flagged as fraud, per type. Scam types: higher is better (dete
 | scam type | messaging_app_interview | 22 | detected | 0.045 | 0.045 | 0.045 | 0.136 | 0.182 |
 | scam type | upfront_fee | 22 | detected | 0.000 | 0.045 | 0.000 | 0.091 | 0.045 |
 | scam type | identity_harvest | 22 | detected | 0.136 | 0.136 | 0.364 | 0.409 | 0.455 |
-| scam type | fake_recruiter | 21 | detected | 0.048 | 0.048 | 0.048 | 0.095 | 0.000 |
+| scam type | fake_recruiter | 20 | detected | 0.050 | 0.050 | 0.050 | 0.100 | 0.000 |
 | legit category | software | 19 | false alarm | 0.000 | 0.105 | 0.000 | 0.000 | 0.000 |
 | legit category | healthcare | 19 | false alarm | 0.053 | 0.263 | 0.053 | 0.053 | 0.263 |
 | legit category | retail | 19 | false alarm | 0.000 | 0.105 | 0.053 | 0.053 | 0.053 |

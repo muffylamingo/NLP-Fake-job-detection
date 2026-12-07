@@ -32,7 +32,7 @@ These are not deletions; they are decisions the reviewer should confirm or overr
   verified against the posting text before any decision.
 - Keyword scan of all 154 fraud postings for a visible scam mechanism (payment, deposit,
   cheque, ID / bank data, parcel forwarding, chat-only hiring). Postings with few hits were
-  re-read; all but the two below show their mechanism clearly.
+  re-read; all but ST-135 and ST-141 show their mechanism clearly.
 - Rule: postings are **deleted, never edited**, because model predictions on this set had
   already been computed. Editing texts after seeing predictions would tune the test set.
   Deletion criterion is fixed in advance: label not supported by the text, unrealistic,
@@ -46,6 +46,9 @@ These are not deletions; they are decisions the reviewer should confirm or overr
 - DELETE fraud_fake_recruiter_01 #9 — ST-141: no scam mechanism in the text ("registration
   with our agency is required" is normal agency practice; no fee, data request or chat-only
   contact), so the fraud label is not supported. Found by the second-LLM check, confirmed by the author.
+- DELETE fraud_fake_recruiter_01 #3 — ST-135: the paid "Career Readiness Package" and the
+  "guaranteed interview" are only implied; the text never states a fee or a data request, so the
+  fraud label is weakly supported. Found by the keyword scan, deletion decided by the author.
 
 ## Notes (kept)
 
