@@ -56,7 +56,7 @@ Bir faz bitince bölümü buraya eklenir. Sayılar her zaman `results/` altında
 | 6 | Modern stres seti üretimi | ✅ |
 | 7 | Stres testi değerlendirmesi | ✅ |
 | 8 | Açıklanabilirlik + hata analizi | ✅ |
-| 9 | Gradio demo | ⏳ |
+| 9 | Gradio demo | ✅ |
 | 10 | Rapor taslağı | ⏳ |
 
 ---
@@ -579,6 +579,51 @@ Kaynaklar: `src/explain.py`, `scripts/09_explain.py`, `results/top_ngrams.md`, `
 
 ---
 
+## Faz 9: Gradio Demo
+
+### Konu
+
+**Gradio:** Python'da birkaç satırla bir makine öğrenmesi modeline web arayüzü yapan bir kütüphane. Metin kutuları, düğmeler ve sonuç kutuları hazır geliyor. `python app/app.py` komutu bilgisayarda yerel bir site açıyor (`http://127.0.0.1:7860`).
+
+**Neden demo?** Sayılar ve tablolar bir modelin ne yaptığını soyut anlatır. Demo ise bir ilanı yapıştırıp sonucu ve gerekçesini **anında** görmeyi sağlar. Video sunumda projeyi en somut gösteren parça bu.
+
+### Projemde ne oldu
+
+Kaynak: `app/app.py`
+
+- **Girdi:**
+  - 5 metin kutusu: başlık, şirket tanıtımı, açıklama, gereksinimler, yan haklar.
+  - Açılır bir bölümde meta bilgileri: logo, uzaktan çalışma, maaş yazılı mı, eleme soruları, çalışma tipi.
+- **Model seçimi:** M1 TF-IDF (açıklamalı), M3 DistilBERT, M4 DistilBERT + meta.
+- **Çıktı:**
+  - Sahte ve gerçek olasılıkları.
+  - Karar ve kullanılan eşik. Eşikler validation'da seçilen eşiklerin aynısı.
+  - M1 seçiliyse kararı veren ifadeler, ve metnin içinde renklendirilmiş hâli (kırmızı: sahte yönüne, mavi: gerçek yönüne).
+- **Dürüst uyarı:** Her sonucun altında şu not var: "Bu modeller 2012–2014 ilanlarıyla eğitildi; modern dolandırıcılıkların sadece %9–24'ünü yakaladı. Düşük skor ilanın güvenli olduğunu kanıtlamaz."
+- **Hazır örnekler** (stres setinden):
+  - ST-116, veri girişi kılıfında kimlik toplayan bir ilan: modeller **yakalıyor**.
+  - ST-002, kripto görev dolandırıcılığı: modeller **kaçırıyor**.
+  - ST-159, "acil alım" yazan gerçek bir IT ilanı.
+  - Böylece videoda hem başarı hem başarısızlık gösterilebiliyor.
+- **Tarayıcıda test edildi:**
+  - ST-116 için M1 %73 olasılıkla "sahte" dedi.
+  - Gerekçe olarak `data entry`, `part time`, `home`, `income` ifadelerini gösterdi.
+  - Asıl tehlikeli kısım olan "sosyal güvenlik numarası ve banka bilgisi isteği" kararda rol oynamıyor; demo Faz 8 bulgusunu canlı gösteriyor.
+  - Boş girdide uyarı veriyor, hata vermiyor.
+
+### Günlük hayattan örnek
+
+- **Demo:** Bir arabayı broşürden değil test sürüşünden tanırsın. Demo, modelin test sürüşü.
+- **Gerekçe göstermek:** Bankanın kredi başvurunu reddettiğinde "puanın düşük" demesi yetmez; "son 6 ayda 3 geç ödeme" demesi gerekir. Demo da sadece "sahte" demiyor, nedenini gösteriyor.
+
+### Hobilerden örnek
+
+- **D&D:** Lonca katibinin masasına bir ilan bırakıyorsun. Katip ilanı okuyup "%73 tuzak" diyor ve şüphelendiği satırların altını kırmızı kalemle çiziyor. Ama masasında bir de not var: "Yeni nesil tuzakları tanımam, emin değilsen bir de bilgeye sor."
+- **Oyun:** Antrenman modu (practice range). Gerçek maça çıkmadan önce silahın nasıl davrandığını denediğin yer; demo da modelin antrenman sahası.
+- **Anime:** *Death Note*'ta L'nin ekranında şüphelinin olasılığı yüzde olarak yazar ("%5 Kira"). Bizim demo da aynısını yapıyor, üstüne nedenini gösteriyor.
+
+---
+
 ## Sunum: Hocanın sorabileceği sorular
 
 Her faz bitince yeni sorular eklenir. Cevaplar sayılara dayanıyor; sayıların kaynağı parantez içinde.
@@ -660,3 +705,9 @@ C: Metni birleştirirken alan etiketleri (`[COMPANY_PROFILE]` vb.) ekledik; toke
 
 **S: Hiçbir modelin yakalayamadığı ilanlar nasıl ilanlar?**
 C: 107 sahte ilanın 27'si. Bunlar daha kısa (medyan 157 kelime, yakalananlarda 380) ve normal ilanlara benziyor; bazıları sıradan teknoloji ilanları gibi duruyor, yani EMSCAD'de etiket hatası da olabilir (`results/error_groups.md`, `results/error_samples.md`).
+
+**S: Demo hangi modeli kullanıyor, açıklama nereden geliyor?**
+C: Varsayılan M1 (TF-IDF + lojistik regresyon). Açıklama yaklaşık değil, kesin: her ifadenin katkısı = TF-IDF değeri × katsayı; bu katkıların toplamı modelin olasılığını birebir verir (`tests/test_explain.py`). M3 ve M4 de seçilebiliyor ama onlar için kelime düzeyinde gerekçe göstermiyoruz; transformer'lar için sadece 3 SHAP örneği var.
+
+**S: Demodaki uyarı notu neden var?**
+C: Çünkü stres testinde modeller modern dolandırıcılıkların sadece %9–24'ünü yakaladı. Kullanıcıya "düşük skor = güvenli" izlenimi vermek yanlış olurdu.

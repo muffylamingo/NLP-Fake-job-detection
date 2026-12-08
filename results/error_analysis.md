@@ -37,6 +37,13 @@ copied from those files.
    gives to scams and legit postings alike. The modern scam cues (deposits, crypto payouts,
    chat-app hiring, passport requests) are exactly the words point 1 shows the model never
    learned.
+7. **The few modern scams that are caught confirm point 1.** Only 10 stress-set scams are
+   flagged by all three text models (M1, M3, M4 at their validation thresholds): ST-026,
+   ST-030, ST-033, ST-049, ST-054, ST-059, ST-074, ST-114, ST-116, ST-131. Nine of their ten
+   titles contain "Assistant" or "Data Entry" (e.g. "Package Handling Assistant", "Remote Data
+   Entry Operator"); the tenth is "Receiving Agent Needed ASAP". The models catch modern scams
+   when they look like 2014 job types, not when they show a modern scam mechanism. (List
+   computed from `stress_<run>.csv` and the thresholds in `results_table.csv`.)
 
 **Caveat.** Points 1–3 and 6 describe M1 exactly (linear model). For the transformers we only
 have three SHAP examples (`figures/shap_example_*.html`), which are illustrations, not a
