@@ -55,7 +55,7 @@ Bir faz bitince bölümü buraya eklenir. Sayılar her zaman `results/` altında
 | 5 | Transformer'lar (M3, M4) | ✅ |
 | 6 | Modern stres seti üretimi | ✅ |
 | 7 | Stres testi değerlendirmesi | ✅ |
-| 8 | Açıklanabilirlik + hata analizi | ⏳ |
+| 8 | Açıklanabilirlik + hata analizi | ✅ |
 | 9 | Gradio demo | ⏳ |
 | 10 | Rapor taslağı | ⏳ |
 
@@ -530,6 +530,55 @@ Kaynaklar: `results/stress_results.md`, `results/stress_comparisons.md`, `result
 
 ---
 
+## Faz 8: Açıklanabilirlik + Hata Analizi
+
+### Konu
+
+**Açıklanabilirlik:** Modelin "sahte" demesinin nedenini görmek. Bunu sormanın iki yolu var:
+- **Global soru:** Model genel olarak hangi kelimelere önem veriyor?
+- **Yerel soru:** Bu ilan için hangi kelimeler kararı etkiledi?
+
+**Lojistik regresyonda açıklama kesin:** TF-IDF + lojistik regresyon (M1) doğrusal bir model. Bir ilanın "sahte" puanı, her kelimenin (TF-IDF değeri × katsayı) katkısının toplamı. Yani kelime katkılarını yaklaşık değil, **tam olarak** hesaplayabiliyoruz. `tests/test_explain.py` bu katkıların toplamının modelin olasılığını birebir verdiğini test ediyor.
+
+**Transformer'larda SHAP:** Transformer doğrusal değil. SHAP, kelimeleri tek tek gizleyip modelin cevabının ne kadar değiştiğine bakarak yaklaşık katkılar hesaplar. Yavaş ve yaklaşık bir yöntem olduğu için sadece 3 örnekte kullandık.
+
+**Hata analizi:** Skor bize *ne kadar* hata yapıldığını söyler, hata örnekleri *ne tür* hata yapıldığını. Modelin en emin olduğu yanlışlara bakmak, neyi yanlış öğrendiğini en hızlı gösteren yoldur.
+
+### Projemde ne oldu
+
+Kaynaklar: `src/explain.py`, `scripts/09_explain.py`, `results/top_ngrams.md`, `results/figures/top_ngrams.png`, `results/error_samples.md`, `results/error_groups.md`, `results/stress_error_samples.md`, `results/error_analysis.md`, `results/figures/shap_example_*.html`
+
+1. **Model dolandırıcılığın nasıl yapıldığını değil, hangi iş tiplerinin sahte çıktığını öğrenmiş.**
+   - **En "sahte" kelimeler:** `assistant`, `data entry`, `administrative`, `receptionist`, `clerk`, `earn`, `money`.
+   - **En "gerçek" kelimeler:** `our`, `web`, `digital`, `clients`, `team`, `mobile`; teknoloji şirketlerinin dili.
+   - **Bugünün dolandırıcılık kelimelerinin ağırlığı çok küçük, hatta ters:** `fee` sadece +0,46. `passport` (−0,16), `check` (−0,24), `whatsapp` ve `crypto` ise modeli **gerçek** ilan yönüne itiyor. `telegram`, `usdt`, `cheque` ve `reship` kelimeleri modelin sözlüğünde hiç yok.
+   - **Faz 7'deki çöküşün en net açıklaması bu.**
+
+2. **"Sadece metin" modeli aslında biraz metayı okuyor.** Metni birleştirirken alanların başına `[COMPANY_PROFILE]` gibi etiketler koyuyoruz. `company_profile` kelimesi M1'in **en güçlü ikinci "gerçek" sinyali** (katsayı −2,49). Yani model "şirket tanıtımı yazılmış mı?" bilgisini, sadece metaya bakan M2 ile aynı kısayolu kullanarak metin üzerinden alıyor. Bu, Faz 3–5'teki "metin vs meta" karşılaştırmasını yorumlarken akılda tutulması gereken dürüst bir bulgu.
+
+3. **Kampanya şablonları:** `link url`, `apply using`, `below link` gibi ifadeler birkaç dolandırıcılık kampanyasının hazır kalıpları ("apply using below link"). Grup duyarlı bölme sayesinde bu kalıplar test setine sızmıyor, ama modelin "dikkatinin" önemli bir kısmını kaplıyorlar.
+
+4. **Hiçbir modelin yakalayamadığı 27 sahte ilan** (test setindeki 107 sahte ilandan):
+   - Daha kısalar: medyan 157 kelime, yakalananlarda 380.
+   - Normal teknoloji ilanlarına benziyorlar: mobil uygulama geliştirici, UX tasarımcı gibi. Bunların bir kısmı EMSCAD'de yanlış etiketlenmiş olabilir, ama doğrulayamıyoruz.
+
+5. **Yanlış alarmlar:** Model en emin olduğu yanlış alarmları gerçek resepsiyon, sekreterlik, çağrı merkezi ve evden çalışma ilanlarına veriyor. 1. maddedeki iş tipi kısayolunun yan etkisi.
+
+6. **Yeni dolandırıcılıklar neden kaçıyor?** Stres setindeki sahte ilanları "gerçek" yönüne en çok iten kelime `our`. Yani "our clients, our team" gibi kurumsal dil ve doldurulmuş şirket tanıtımı modeli kandırıyor.
+
+### Günlük hayattan örnek
+
+- **Kısayol öğrenme:** Bir öğretmen geçmiş yıllarda kopya çekenlerin hep arka sırada oturduğunu fark edip sadece arka sırayı izlerse, ön sıradaki kopyacıyı hiç görmez. Model de "sekreterlik ilanı = şüpheli" kısayolunu öğrenmiş.
+- **Kesin açıklama:** Market fişinde toplam tutarın hangi üründen ne kadar geldiğini tek tek görebilirsin. Doğrusal modelin açıklaması da böyle bir fiş.
+
+### Hobilerden örnek
+
+- **D&D:** Loncanın muhafızı yıllar içinde "tuzak ilanların hep 'yardımcı' ve 'kâtip' aradığını" fark etmiş, ama tuzağın asıl işareti olan "önce altın öde" cümlesine hiç dikkat etmemiş. Yeni tuzakçılar "deneyimli büyücü" arayıp kristalle ödeme isteyince muhafız hiçbir şey fark etmiyor.
+- **Oyun:** Bir bot, rakibin oyuncu adına (iş tipi) bakarak "hile yapıyor" diye karar veriyorsa, hilenin kendisini (mekanizma) hiç tanımıyor demektir. Adı değişen hileci rahatça geçer.
+- **Anime:** *Detective Conan*'da sıradan polis "hep o tip insanlar suçlu" diye önyargıyla karar verir. Conan ise suçun nasıl işlendiğine (mekanizma) bakar. Bizim modelimiz şimdilik polis gibi düşünüyor.
+
+---
+
 ## Sunum: Hocanın sorabileceği sorular
 
 Her faz bitince yeni sorular eklenir. Cevaplar sayılara dayanıyor; sayıların kaynağı parantez içinde.
@@ -602,3 +651,12 @@ C: Eşiği test verisinde ayarlamak hile olur. Ayrıca ROC-AUC eşikten bağıms
 
 **S: M2 (sadece meta) stres setinde yazı-tura seviyesine düştü. Bu, metanın işe yaramadığını mı gösterir?**
 C: Hayır. Stres setinde meta bilgisini bilerek sınıftan bağımsız dağıttık, yani M2'nin düşmesi tasarım gereği ve bir bulgu değil. Bu tasarımın amacı, diğer modellerin başarısının metadan değil metinden gelmesini sağlamaktı.
+
+**S: Model hangi kelimelere bakarak "sahte" diyor? Mantıklı mı?**
+C: Kısmen. En güçlü "sahte" kelimeleri iş tipleri (`assistant`, `data entry`, `receptionist`) ve kampanya kalıpları (`apply using below link`); gerçek dolandırıcılık mekanizmaları değil. Bugünün dolandırıcılık kelimeleri ya çok zayıf (`fee` +0,46) ya ters yönde (`passport` −0,16, `whatsapp` −0,05) ya da sözlükte hiç yok (`telegram`, `usdt`). Bu, modelin 2014'ün iş ilanı piyasasını ezberlediğini ve stres setinde neden çöktüğünü açıklıyor (`results/top_ngrams.md`).
+
+**S: M1 "sadece metin" modeli ise, metayı nasıl kullanabiliyor?**
+C: Metni birleştirirken alan etiketleri (`[COMPANY_PROFILE]` vb.) ekledik; tokenizer bunları kelime olarak görüyor. `company_profile` M1'in en güçlü ikinci "gerçek" sinyali (−2,49). Yani şirket tanıtımının dolu olup olmadığı metin üzerinden modele giriyor. Bunu gizlemiyoruz; metin ve meta karşılaştırmasını bu uyarıyla yorumluyoruz. Etiketsiz bir versiyonla tekrar eğitmek ileriki çalışma olarak raporda yazıyor.
+
+**S: Hiçbir modelin yakalayamadığı ilanlar nasıl ilanlar?**
+C: 107 sahte ilanın 27'si. Bunlar daha kısa (medyan 157 kelime, yakalananlarda 380) ve normal ilanlara benziyor; bazıları sıradan teknoloji ilanları gibi duruyor, yani EMSCAD'de etiket hatası da olabilir (`results/error_groups.md`, `results/error_samples.md`).

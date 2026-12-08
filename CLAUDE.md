@@ -70,6 +70,6 @@ docs/                     proposal, rehber, rapor taslağı
 - [x] Faz 5: transformer (M3a, M4, M3b; hub kernels kapalı + HF_HUB_OFFLINE=1; test F1 0,74–0,78, M1 ile farklar anlamsız → H1 testte desteklenmiyor)
 - [x] Faz 6: stres seti (306 yazıldı, meta kurayla `07a`, doğrulama `07b`; 45'lik örneklem incelemesi + 2 silme → 304; yazarın tam okuması sürüyor, raporda 'all reviewed' ancak bitince)
 - [x] Faz 7: stres testi (`08_eval_stress.py`; recall 0,63–0,72 → 0,09–0,24, ROC 0,97 → 0,57–0,65; H3 güçlü destek, 'transformer daha az düşer' zayıf)
-- [ ] Faz 8: açıklanabilirlik + hata analizi
+- [x] Faz 8: açıklanabilirlik + hata analizi (`src/explain.py`, `09_explain.py`; M1 iş tiplerini öğrenmiş, mekanizma kelimelerini değil; `company_profile` alan etiketi meta sızdırıyor; özet `results/error_analysis.md`)
 - [ ] Faz 9: Gradio demo
 - [ ] Faz 10: rapor taslağı
