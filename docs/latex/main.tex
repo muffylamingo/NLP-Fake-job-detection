@@ -48,17 +48,17 @@ In the leakage-free split, all text models achieve fraud-class F1 of around 0.74
 % ---------------------------------------------------------------- 2 RELATED WORKS
 \section{Related Works}\label{sec:related}
 
-\textbf{Problem definition and dataset.} Vidros et al.~\cite{vidros2017} described online recruitment fraud, releasing EMSCAD and evaluating several traditional classifiers using a bag-of-words representation. They identified several trends in recruitment scams at that time, many of which took the form of administrative and data entry jobs. We use the version of EMSCAD available on Kaggle~\cite{kaggle} in this work.
+\textbf{Problem definition and dataset.} Vidros et al.~\cite{vidros2017} described online recruitment fraud, releasing EMSCAD and evaluating several traditional classifiers using a bag-of-words representation. They identified several trends in recruitment scams at the time. Many of these scams advertised jobs in admin and data entry. We used the Kaggle version of EMSCAD~\cite{kaggle} in this work.
 
 \textbf{Traditional and ensemble methods.} Lal et al.~\cite{lal2019} developed ORFDetector, an ensemble of traditional classifiers, achieving an average F1 score of 94\% on EMSCAD. Ullah and Jamjoom~\cite{ullah2023} evaluated several traditional classifiers and developed an ensemble to detect online recruitment scams. Both works use structured and textual features together without analysing each individually.
 
-\textbf{Transformer methods.} Taneja et al.~\cite{taneja2025} fine-tuned BERT~\cite{devlin2019} on EMSCAD (named Fraud-BERT) and achieved an F1 of 0.93. Akram et al.~\cite{akram2024} used both BERT and RoBERTa with SMOTE~\cite{chawla2002} oversampling to balance the classes; they argued that existing benchmark datasets are outdated and merged postings from several sources. In this work we use DistilBERT~\cite{sanh2019} and RoBERTa~\cite{liu2019} models.
+\textbf{Transformer methods.} Taneja et al.~\cite{taneja2025} fine-tuned BERT~\cite{devlin2019} on EMSCAD. The final Fraud-BERT model achieved an F1 score of 0.93. Akram et al.~\cite{akram2024} used SMOTE~\cite{chawla2002} to balance the classes and trained both BERT and RoBERTa on a combined dataset constructed from different sources. We used DistilBERT~\cite{sanh2019} and RoBERTa~\cite{liu2019} models in our analysis.
 
-\textbf{Parameter-efficient adaptation.} Full fine-tuning of a pre-trained model involves updating all of the parameters of that model. Low-rank adaptation (LoRA)~\cite{hu2022} freezes the parameters of the model being fine-tuned and learns small, low-rank changes to selected weight matrices, reducing the number of trainable parameters by two orders of magnitude or more with very little impact on accuracy on many tasks. We test whether this also holds for fraud detection.
+\textbf{Parameter-efficient adaptation.} Full fine-tuning of a pre-trained model involves updating all of the parameters of that model. Low-rank adaptation (LoRA)~\cite{hu2022} freezes the parameters of the model being fine-tuned and learns small, low-rank changes to selected weight matrices. This greatly reduces the number of trainable parameters, typically by several orders of magnitude, with minimal impact on model performance. We wanted to see if fraud detection is also amenable to this technique.
 
 \textbf{Evaluation and explanation.} Saito and Rehmsmeier~\cite{saito2015} showed precision--recall analysis to be more insightful than ROC analysis on heavily imbalanced datasets, so we use PR-AUC as our primary threshold-free metric. Attributions of non-linear models can be calculated using SHAP~\cite{lundberg2017}.
 
-\textbf{Gap.} Most previous studies report accuracy or average F1 scores for a single random train/test split. Many did not separate the textual features of job postings from metadata, and none we have identified evaluates a model trained on EMSCAD on modern scams.
+\textbf{Gap.} Most of the previous work has reported average accuracy/F1 score of a single run of a randomly created train/test split. Many did not analyze the text features of the job advertisement separately from metadata, and none we have identified evaluates a model trained on EMSCAD on modern scams.
 
 % ---------------------------------------------------------------- 3 PROBLEM STATEMENTS
 \section{Problem Statements}\label{sec:problems}
