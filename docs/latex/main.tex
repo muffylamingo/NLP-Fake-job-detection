@@ -84,6 +84,11 @@ The results are clear. On the leakage-free split, all text models reach a fraud-
 \item[\textbf{C5}] \textbf{Explanations and demo (P5).} We analyse what the linear model learned and the most confident errors, and provide a Gradio demo that highlights the phrases behind each decision.
 \end{itemize}
 
+\noindent\textbf{Hypotheses.} The project proposal stated three hypotheses, which Section~\ref{sec:discussion} evaluates against the results:
+\textbf{H1} -- transformer models outperform the TF-IDF baseline in fraud-class F1 and PR-AUC;
+\textbf{H2} -- metadata alone is a surprisingly strong predictor, revealing shortcut features;
+\textbf{H3} -- all models lose performance on the modern stress-test set, and the drop is smaller for transformer models than for the TF-IDF baseline.
+
 % ---------------------------------------------------------------- 5 METHODOLOGY
 \section{Proposed Methodology}\label{sec:method}
 
@@ -143,7 +148,7 @@ We use EMSCAD~\cite{vidros2017} in its Kaggle distribution~\cite{kaggle}: 17,880
 
 HTML is unescaped and removed, and URLs are replaced by a token. EMSCAD anonymised contact details as hashed placeholders such as \texttt{\#EMAIL\_<hash>\#}. The same hash recurs across many scams (one e-mail hash appears in 38 fraudulent postings and one URL hash in 85), so the hashes act as fraudster fingerprints. We therefore map them to the generic tokens \texttt{[EMAIL]}, \texttt{[PHONE]} and \texttt{[URL]}. The five fields are concatenated in a fixed order with field markers (\texttt{[TITLE] \dots\ [DESCRIPTION] \dots}), so that the title and company profile always fall inside the 512-token window of the transformers. Removing 2,006 exact duplicates of the cleaned text leaves 15,874 postings, 713 of them fraudulent.
 
-To handle near-duplicates, postings whose TF-IDF cosine similarity exceeds 0.8 are linked, and connected components define 10,775 groups. 44.3\% of fraudulent postings belong to a group with more than one posting, i.e.\ to a scam campaign. A stratified group-aware split (StratifiedGroupKFold, seed 42) assigns whole groups to training (11,112 postings, 499 fraudulent), validation (2,379; 107) and test (2,383; 107). With a plain random split, 37.4\% of the test scams have a near-copy in the training set; with the group-aware split, none have one. The random split is kept only as a control.
+To handle near-duplicates, postings whose TF-IDF cosine similarity exceeds 0.8 are linked, and connected components define 10,775 groups. 44.3\% of fraudulent postings belong to a group with more than one posting, i.e.\ to a scam campaign. A stratified group-aware split (StratifiedGroupKFold, seed 42) assigns whole groups to training (11,112 postings, 499 fraudulent), validation (2,379; 107) and test (2,383; 107). With a plain random split, 37.4\% of the test scams have a near-copy in the training set; with the group-aware split, none have one. The group-aware split therefore replaces the plain stratified split planned in the proposal, and the random split is kept only as a control. Duplicate removal also explains why the test set contains 107 scams instead of the roughly 130 expected in the proposal.
 
 \subsection{Models and Adaptation Techniques}
 
@@ -378,7 +383,7 @@ The stress-set scams that are caught confirm this picture. Only ten are flagged 
 \caption{The 20 strongest n-grams of M1 for each class.}\label{fig:ngrams}
 \end{figure}
 
-\subsection{Discussion}
+\subsection{Discussion}\label{sec:discussion}
 
 \textbf{H1, ``transformers outperform TF-IDF'': not supported.} On the leakage-free split, no transformer is significantly better than the TF-IDF baseline. Input length does not explain this. 40.2\% of the test postings exceed 512 tokens, yet the transformers do better than M1 on these long postings (F1 0.900--0.920 vs.\ 0.846) and worse on the short ones (0.648--0.673 vs.\ 0.708).
 
