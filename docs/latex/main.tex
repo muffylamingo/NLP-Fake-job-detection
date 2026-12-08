@@ -22,13 +22,13 @@
 \titlerunning{Can Detectors Trained on Past Scams Catch Today's?}
 \author{Mustafa Yusuf \"Ozkan}
 \authorrunning{M. Y. \"Ozkan}
-\institute{\TODO{department, university} \\ Student ID: 22091000281}
+\institute{Department of Software Engineering, Hali\c{c} University, Istanbul, T\"urkiye \\ Student ID: 22091000281}
 
 \maketitle
 
 % ---------------------------------------------------------------- ABSTRACT (<= 200 words)
 \begin{abstract}
-Fake job postings steal money and personal data from job seekers, and platforms need automatic screening. We benchmark a TF-IDF and logistic-regression baseline, a metadata-only gradient-boosting model, fully fine-tuned DistilBERT and RoBERTa, a parameter-efficient LoRA variant of DistilBERT, and a DistilBERT model that also reads the metadata on the Employment Scam Aegean Dataset (EMSCAD). Because many scams in EMSCAD are near-copies of each other, we split the data by near-duplicate group. Under this leakage-free split, all text models reach a fraud-class F1 between 0.741 and 0.782, no transformer is significantly better than the baseline, and LoRA matches full fine-tuning while training 1.09\% of the parameters. A random split inflates F1 by 0.047, and 5-fold group-aware cross-validation confirms the ranking. To test generalisation in time, we built a controlled synthetic stress-test set of 304 present-day postings whose metadata is independent of the label. Recall falls from 0.63--0.72 to 0.09--0.24 and ROC-AUC from about 0.97 to 0.57--0.68. Model explanations show why: the detectors learned which job types were scammed in 2014, not how scams work.
+Fake job postings are an economically and personally harmful problem that calls for automated detection. We compare a TF-IDF/\allowbreak logistic-regression baseline, a metadata-only gradient-boosting model, fully fine-tuned DistilBERT and RoBERTa, a parameter-efficient DistilBERT with LoRA, and another DistilBERT that uses both metadata and text, on the Employment Scam Aegean Dataset (EMSCAD). EMSCAD contains many near-duplicate scams, so we split the data by near-duplicate group, keeping each group in a single partition. Under this leakage-free split, the fraud-class F1 of all text models is 0.741--0.782, and transformers do not significantly outperform the baseline. Moreover, LoRA is as good as full fine-tuning while training only 1.09\% of the parameters. A random split inflates F1 by 0.047, and 5-fold group-aware cross-validation confirms the ranking. Finally, we built a controlled synthetic stress-test set of 304 present-day postings, with metadata independent of the label, to test generalisation in time. Recall drops from 0.63--0.72 to 0.09--0.24, and ROC-AUC from about 0.97 to 0.57--0.68. Inspecting the models shows that they learned which jobs scammers targeted in 2014, not the mechanisms of scams.
 \keywords{Online recruitment fraud \and Transformers \and LoRA \and Distribution shift \and Explainability}
 \end{abstract}
 
