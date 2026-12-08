@@ -10,6 +10,7 @@ kagglehub
 transformers
 datasets
 accelerate
+peft
 shap
 gradio
 pytest

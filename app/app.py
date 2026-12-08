@@ -30,6 +30,9 @@ MODELS = {
     "M3 DistilBERT (text only)": ("m3_distilbert", "hf"),
     "M4 DistilBERT + metadata": ("m4_distilbert_meta", "hf"),
 }
+# Only offer models that exist locally (on Colab only M1 is trained; transformers are optional).
+MODELS = {k: v for k, v in MODELS.items()
+          if (ROOT / "models" / (f"{v[0]}.joblib" if v[1] == "sklearn" else v[0])).exists()}
 EMPLOYMENT_TYPES = ["unknown", "Full-time", "Part-time", "Contract", "Temporary", "Other"]
 THRESHOLDS = pd.read_csv(ROOT / "results/results_table.csv").set_index("model")["threshold"].to_dict()
 NOTE = ("**Note.** These models were trained on job postings from 2012-2014. On a test set of modern "
@@ -150,4 +153,8 @@ def build():
 
 
 if __name__ == "__main__":
-    build().launch(server_name="127.0.0.1", server_port=int(os.environ.get("PORT", 7860)))
+    on_colab = "COLAB_RELEASE_TAG" in os.environ or os.environ.get("GRADIO_SHARE") == "1"
+    if on_colab:   # Colab cannot open localhost: Gradio creates a temporary public link instead
+        build().launch(share=True)
+    else:
+        build().launch(server_name="127.0.0.1", server_port=int(os.environ.get("PORT", 7860)))
