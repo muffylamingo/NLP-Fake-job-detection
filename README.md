@@ -4,6 +4,9 @@ NLP course project. Detects fraudulent job postings on the EMSCAD dataset with c
 transformer models, analyses text vs. metadata shortcuts, and tests generalisation on a modern
 synthetic stress-test set. See `docs/proposal.pdf`.
 
+## Run on Google Colab
+Open [`notebooks/colab_demo.ipynb`](https://colab.research.google.com/github/muffylamingo/NLP-Fake-job-detection/blob/main/notebooks/colab_demo.ipynb): it downloads the data, reruns preprocessing and the classical models (results reproduce exactly), shows all results and opens the Gradio demo.
+
 ## Setup
 ```bash
 python -m venv .venv
