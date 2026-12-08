@@ -57,7 +57,7 @@ Bir faz bitince bölümü buraya eklenir. Sayılar her zaman `results/` altında
 | 7 | Stres testi değerlendirmesi | ✅ |
 | 8 | Açıklanabilirlik + hata analizi | ✅ |
 | 9 | Gradio demo | ✅ |
-| 10 | Rapor taslağı | ⏳ |
+| 10 | Rapor taslağı | ✅ |
 
 ---
 
@@ -624,6 +624,55 @@ Kaynak: `app/app.py`
 
 ---
 
+## Faz 10: Rapor Taslağı
+
+### Konu
+
+**Akademik rapor yapısı:**
+- **Özet:** Bütün çalışma bir paragrafta.
+- **Giriş:** Problem, katkılar, hipotezler.
+- **İlgili çalışmalar:** Başkaları ne yaptı, eksik ne?
+- **Veri ve Yöntem:** Ne yaptık, nasıl?
+- **Deneyler ve Sonuçlar:** Sayılar.
+- **Hata analizi:** Model neden yanıldı?
+- **Sınırlılıklar:** Neyi iddia edemeyiz?
+- **Sonuç:** Kısa cevap ve gelecek çalışma.
+
+**İki altın kural:**
+1. Her sayının bir kaynağı olmalı. Raporda her sayının yanında hangi `results/` dosyasından geldiği yazıyor.
+2. Hipotez kararı güven aralığına göre verilir: "destekleniyor", "kısmen destekleniyor" ya da "desteklenmiyor". Bir modelin sayısı biraz yüksek diye "daha iyi" denmez.
+
+### Projemde ne oldu
+
+Kaynak: `docs/report_draft.md` (İngilizce, 9 bölüm, 4 ana tablo, 12 kaynak, proposal'daki numaralarla)
+
+| Hipotez | Karar | Dayanak |
+|---|---|---|
+| **H1:** Transformer'lar TF-IDF'ten iyi | **Desteklenmiyor** | DistilBERT − TF-IDF F1 farkı −0,005 [−0,065; 0,057]; hiçbir fark anlamlı değil |
+| **H2:** Meta tek başına şaşırtıcı derecede güçlü | **Kısmen destekleniyor** | Meta rastgeleden 7 kat iyi (PR-AUC 0,322'ye karşı 0,045), ama metnin çok gerisinde (F1 farkı +0,360); üstelik alan etiketleri üzerinden metin modellerine de sızıyor |
+| **H3a:** Bütün modeller stres setinde düşer | **Güçlü şekilde destekleniyor** | Recall 0,63–0,72 → 0,09–0,24; ROC-AUC 0,97 → 0,57–0,65 |
+| **H3b:** Transformer'lar daha az düşer | **Kısmen destekleniyor** | DistilBERT recall'u +0,052 [0,006; 0,101] daha yüksek (anlamlı ama küçük); ROC-AUC'de fark yok |
+
+**Raporda bilerek `[TODO]` bırakılan yerler:**
+- Hocanın rapor şablonuna uyarlama.
+- İnceleme cümlesi: 304 ilanın hepsini okursan "all reviewed", okuyamazsan "45'lik örneklem".
+- RoBERTa'nın epoch değerleri: eğitim logundan alındı, sonuç dosyalarında yok.
+
+**Rapor yazılırken eklenen yeni script:** `scripts/10_length_analysis.py`. Faz 5'teki uzunluk analizi o sırada geçici bir kodla yapılmıştı; rapordaki her sayının bir dosyadan gelmesi kuralı gereği script'e dönüştürüldü (`results/length_analysis.md`).
+
+### Günlük hayattan örnek
+
+- **Kaynak gösterme:** İyi bir gazete haberi "uzmanlar söylüyor" demez, hangi uzmanın hangi raporda ne dediğini yazar. Bizim raporda da her sayının yanında dosya adı var.
+- **"Kısmen destekleniyor":** Doktorun "ilaç biraz işe yaradı ama asıl iyileşme dinlenmeden geldi" demesi gibi. Dürüst bir cevap, "evet" ya da "hayır" kadar değerlidir.
+
+### Hobilerden örnek
+
+- **D&D:** Kampanya sonunda Dungeon Master'ın tuttuğu oturum günlüğü (session log). Kim, hangi zar atışıyla, neyi başardı; hepsi kayıtlı. Oyuncu "ejderhayı ben tek vuruşta öldürdüm" derse günlüğe bakılır. Rapor, projenin oturum günlüğü.
+- **Oyun:** Maç sonu istatistik ekranı. Sadece "kazandık" yazmaz, kimin ne kadar hasar verdiğini ve nerede hata yapıldığını da gösterir.
+- **Anime:** *Steins;Gate*'te Okabe her dünya çizgisindeki değişikliği not eder; hangi deneyin neyi değiştirdiğini kanıtlamak için. Raporda da her deneyin sonucunu ayrı tutup karıştırmıyoruz.
+
+---
+
 ## Sunum: Hocanın sorabileceği sorular
 
 Her faz bitince yeni sorular eklenir. Cevaplar sayılara dayanıyor; sayıların kaynağı parantez içinde.
@@ -711,3 +760,9 @@ C: Varsayılan M1 (TF-IDF + lojistik regresyon). Açıklama yaklaşık değil, k
 
 **S: Demodaki uyarı notu neden var?**
 C: Çünkü stres testinde modeller modern dolandırıcılıkların sadece %9–24'ünü yakaladı. Kullanıcıya "düşük skor = güvenli" izlenimi vermek yanlış olurdu.
+
+**S: Projenin tek cümlelik sonucu ne?**
+C: Kopya sızıntısı olmayan adil bir testte transformer'lar klasik TF-IDF modelinden daha iyi değil. 2014 verisiyle eğitilen bütün modeller bugünün dolandırıcılıklarının %76–91'ini kaçırıyor, çünkü dolandırıcılığın nasıl yapıldığını değil, o yıllarda hangi iş ilanlarının sahte çıktığını öğrenmişler.
+
+**S: Proposal'dan nerelerde saptınız?**
+C: (1) Düz rastgele bölme yerine grup duyarlı bölme kullandık, çünkü EMSCAD'de sahte ilanların %44'ü yakın-kopya kampanyalarının parçası. Rastgele bölmeyi de kontrol deneyi olarak tuttuk. (2) Kopyalar silindiği için test setinde ~130 değil 107 sahte ilan var ve sınıf ağırlığı 4,4 değil 4,61. (3) Stres seti incelemesi 45 ilanlık örneklem ve bütün sahte ilanların taranmasıyla yapıldı. Her sapma raporda gerekçesiyle yazıyor.

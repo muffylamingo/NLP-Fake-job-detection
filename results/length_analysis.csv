@@ -1,0 +1,7 @@
+model,subset,postings,frauds,recall,f1
+m1_tfidf_lr_oversample,short (<= 512 tokens),1425,63,0.6349206349206349,0.7079646017699115
+m1_tfidf_lr_oversample,long (> 512 tokens),958,44,0.75,0.8461538461538461
+m3_distilbert,short (<= 512 tokens),1425,63,0.5555555555555556,0.6481481481481481
+m3_distilbert,long (> 512 tokens),958,44,0.8181818181818182,0.9
+m4_distilbert_meta,short (<= 512 tokens),1425,63,0.5873015873015873,0.6727272727272727
+m4_distilbert_meta,long (> 512 tokens),958,44,0.9090909090909091,0.9195402298850575

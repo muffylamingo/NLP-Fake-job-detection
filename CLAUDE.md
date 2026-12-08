@@ -72,4 +72,4 @@ docs/                     proposal, rehber, rapor taslağı
 - [x] Faz 7: stres testi (`08_eval_stress.py`; recall 0,63–0,72 → 0,09–0,24, ROC 0,97 → 0,57–0,65; H3 güçlü destek, 'transformer daha az düşer' zayıf)
 - [x] Faz 8: açıklanabilirlik + hata analizi (`src/explain.py`, `09_explain.py`; M1 iş tiplerini öğrenmiş, mekanizma kelimelerini değil; `company_profile` alan etiketi meta sızdırıyor; özet `results/error_analysis.md`)
 - [x] Faz 9: Gradio demo (`app/app.py`, M1 açıklamalı + M3/M4, örnekler ST-116/ST-002/ST-159, tarayıcıda test edildi; çalıştır: `python app/app.py`)
-- [ ] Faz 10: rapor taslağı
+- [x] Faz 10: rapor taslağı (`docs/report_draft.md`; H1 desteklenmiyor, H2 kısmen, H3a güçlü, H3b kısmen; [TODO]: hoca şablonu, inceleme cümlesi, RoBERTa epoch değerleri)

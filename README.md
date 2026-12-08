@@ -22,9 +22,21 @@ pytest -q
 | EDA | `python scripts/02_eda.py` |
 | Preprocess + split | `python scripts/03_preprocess.py` |
 | Classical models (M1, M2) | `python scripts/04_train_classical.py` |
-| Transformers (M3, M4) | `python scripts/05_train_transformer.py --help` |
+| Transformers (M3, M4) | `python scripts/05_train_transformer.py --model distilbert-base-uncased --text-col text --run-name m3_distilbert` (also `text_meta` → `m4_distilbert_meta`, `roberta-base` → `m3_roberta`) |
 | Results table | `python scripts/06_results.py` |
-| Build stress-test set | `python scripts/07_build_stress_set.py` |
+| Stress-set metadata slots | `python scripts/07a_stress_slots.py` (already done; `--force` overwrites) |
+| Build stress-test set | `python scripts/07b_build_stress_set.py` |
 | Evaluate stress test | `python scripts/08_eval_stress.py` |
-| Explainability | `python scripts/09_explain.py` |
+| Explainability + error analysis | `python scripts/09_explain.py` |
+| Length analysis | `python scripts/10_length_analysis.py` |
 | Demo | `python app/app.py` |
+
+Report draft: `docs/report_draft.md`. Learning notes (Turkish): `docs/OGRENME.md`.
+Stress-test protocol: `data/stress_test/README.md`.
+
+## Main findings
+- Group-aware split (near-duplicate scam campaigns kept together): all text models reach
+  fraud-class F1 0.74–0.78; transformers are not significantly better than TF-IDF.
+- A random split inflates F1 by 0.047; scams with a near-copy in training are all caught.
+- On a controlled modern stress-test set, recall falls from 0.63–0.72 to 0.09–0.24 and
+  ROC-AUC from ~0.97 to 0.57–0.65: models learned 2014 job types, not scam mechanisms.
