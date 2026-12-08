@@ -3,6 +3,7 @@
 \documentclass[runningheads]{llncs}
 
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage{graphicx}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
@@ -93,13 +94,14 @@ Fig.~\ref{fig:pipeline} shows the workflow of the benchmark. A posting is cleane
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[node distance=4mm, font=\scriptsize,
-  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, text width=19mm, fill=blue!4},
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=14mm, text width=21mm,
+              fill=blue!4, execute at begin node={\hyphenpenalty=10000\relax}},
   arr/.style={-{Latex[length=2mm]}, thick}]
-\node[box] (raw) {EMSCAD\\17,880 postings\\(5 text fields +\\metadata)};
-\node[box, right=of raw] (prep) {Cleaning\\placeholder\\normalisation\\dedup (15,874)};
-\node[box, right=of prep] (group) {Near-duplicate\\groups (cos $>$ 0.8)\\group-aware\\70/15/15 split};
-\node[box, right=of group, text width=22mm] (models) {M1 TF-IDF + LR\\M2 Metadata GBM\\M3 DistilBERT / RoBERTa\\\phantom{M3 }(full FT, LoRA)\\M4 DistilBERT + meta};
-\node[box, below=7mm of models] (thr) {Threshold on\\validation (max F1)};
+\node[box] (raw) {EMSCAD\\17,880 postings\\5 text fields\\+ metadata};
+\node[box, right=of raw] (prep) {Cleaning,\\placeholder\\normalisation,\\dedup (15,874)};
+\node[box, right=of prep] (group) {Near-duplicate\\groups (cos $>$ 0.8),\\group-aware\\70/15/15 split};
+\node[box, right=of group, text width=31mm, align=left] (models) {M1 TF-IDF + LR\\M2 Metadata GBM\\M3 DistilBERT,\\\hspace*{1.2em}RoBERTa (full FT)\\\hspace*{1.2em}DistilBERT (LoRA)\\M4 DistilBERT + meta};
+\node[box, below=7mm of models, text width=31mm] (thr) {Threshold on\\validation (max F1)};
 \node[box, left=of thr] (eval) {EMSCAD test\\+ bootstrap CI\\+ 5-fold CV};
 \node[box, left=of eval] (stress) {Modern stress set\\(304, synthetic,\\label-independent\\metadata)};
 \node[box, left=of stress] (xai) {Explanations,\\error analysis,\\Gradio demo};
@@ -151,8 +153,9 @@ To handle near-duplicates, postings whose TF-IDF cosine similarity exceeds 0.8 a
 
 \textbf{M3: full fine-tuning.} DistilBERT~\cite{sanh2019} (66M parameters) and RoBERTa-base~\cite{liu2019} (125M) are fine-tuned end to end with a classification head. Training uses three epochs, AdamW, a learning rate of $2\times10^{-5}$, batch size 16, weight decay 0.01, maximum length 512 tokens and mixed precision. The class imbalance is handled with a weighted cross-entropy loss,
 \begin{equation}
-\mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N} w_{y_i}\log p_\theta(y_i\mid x_i), \qquad w_{legit}=1,\; w_{fraud}=\sqrt{N_{legit}/N_{fraud}}=\sqrt{10{,}613/499}\approx 4.61,
+\mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N} w_{y_i}\log p_\theta(y_i\mid x_i),
 \end{equation}
+with $w_{legit}=1$ and $w_{fraud}=\sqrt{N_{legit}/N_{fraud}}=\sqrt{10{,}613/499}\approx 4.61$,
 and the checkpoint with the best validation PR-AUC is kept.
 
 \textbf{M3-LoRA: parameter-efficient fine-tuning.} LoRA~\cite{hu2022} keeps a pre-trained weight matrix $W_0\in\mathbb{R}^{d\times k}$ frozen and learns a low-rank update,
@@ -213,7 +216,7 @@ Table~\ref{tab:main} reports the test results. All text models reach a fraud-cla
 \centering
 \caption{EMSCAD test set (2,383 postings, 107 fraudulent). Fraud-class metrics at the validation threshold; 95\% bootstrap CIs in brackets.}\label{tab:main}
 \scriptsize
-\begin{tabular}{@{}lccccc@{}}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccccc@{}}
 \toprule
 Model & Precision & Recall & F1 [95\% CI] & PR-AUC [95\% CI] & ROC-AUC \\
 \midrule
@@ -227,7 +230,7 @@ M3 RoBERTa (full FT) & 0.776 & 0.710 & 0.741 [0.674, 0.802] & 0.757 [0.679, 0.83
 M2 Metadata only & 0.338 & 0.486 & 0.398 [0.324, 0.470] & 0.322 [0.248, 0.420] & 0.876 \\
 Majority (always legit) & 0.000 & 0.000 & 0.000 & 0.045 & 0.500 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{figure}[t]
@@ -315,7 +318,7 @@ Table~\ref{tab:cv} and Fig.~\ref{fig:cv} report the 5-fold group-aware cross-val
 \centering
 \caption{5-fold group-aware cross-validation (mean $\pm$ standard deviation over folds; held-out folds of $\approx$2,700 postings with 120--123 scams each).}\label{tab:cv}
 \scriptsize
-\begin{tabular}{@{}lccccc@{}}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccccc@{}}
 \toprule
 Model & Precision & Recall & F1 & PR-AUC & ROC-AUC \\
 \midrule
@@ -324,7 +327,7 @@ M1 TF-IDF+LR (class weight) & 0.807 $\pm$ 0.042 & 0.678 $\pm$ 0.098 & 0.733 $\pm
 M3 DistilBERT (full FT) & 0.858 $\pm$ 0.054 & 0.630 $\pm$ 0.082 & 0.722 $\pm$ 0.043 & 0.807 $\pm$ 0.045 & 0.969 $\pm$ 0.012 \\
 M2 Metadata only & 0.427 $\pm$ 0.073 & 0.328 $\pm$ 0.140 & 0.360 $\pm$ 0.084 & 0.376 $\pm$ 0.082 & 0.869 $\pm$ 0.033 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{figure}[t]
@@ -341,7 +344,7 @@ Table~\ref{tab:stress} shows the results on the stress set, with the thresholds 
 \centering
 \caption{EMSCAD test vs.\ modern stress set (304 postings, 50\% fraudulent). F1 is not comparable across sets because the prevalence differs.}\label{tab:stress}
 \scriptsize
-\begin{tabular}{@{}lccc@{}}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccc@{}}
 \toprule
 Model & Recall: test $\to$ stress [95\% CI] & False alarms: test $\to$ stress & ROC-AUC: test $\to$ stress [95\% CI] \\
 \midrule
@@ -352,7 +355,7 @@ M4 DistilBERT + meta & 0.720 $\to$ 0.237 [0.168, 0.309] & 0.006 $\to$ 0.020 & 0.
 M3 RoBERTa & 0.710 $\to$ 0.197 [0.135, 0.259] & 0.010 $\to$ 0.066 & 0.968 $\to$ 0.574 [0.510, 0.636] \\
 M2 Metadata only & 0.486 $\to$ 0.105 & 0.045 $\to$ 0.105 & 0.876 $\to$ 0.504 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 Fig.~\ref{fig:stresstype} breaks the result down by scam type. The scam types that were rare in 2012--2014 are almost never caught: upfront fees (0.000--0.091 across models), fake recruiters (0.000--0.250), messaging-app interviews (0.045--0.182) and crypto task scams (0.045--0.227). Types that already existed then are caught more often: identity harvesting (0.136--0.455) and fake cheques (0.136--0.364). Transformers keep a significantly higher recall than TF-IDF, but the gain is small: DistilBERT minus M1 gives $+0.052$ $[0.006, 0.101]$. Their ROC-AUC is not higher ($-0.021$ $[-0.081, 0.039]$).
@@ -392,7 +395,7 @@ Table~\ref{tab:compare} places our results next to published work on EMSCAD. The
 \centering
 \caption{Comparison with existing work on EMSCAD.}\label{tab:compare}
 \scriptsize
-\begin{tabular}{@{}lllll@{}}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lllll@{}}
 \toprule
 Study & Model & Split & Reported result & Temporal test \\
 \midrule
@@ -406,7 +409,7 @@ This work & TF-IDF + LR (oversampling) & group-aware & fraud F1 0.764, weighted 
 This work & DistilBERT + metadata & group-aware & fraud F1 0.782 & yes \\
 This work, random split & TF-IDF + LR & random & fraud F1 0.808 & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 Our contribution is therefore not a higher score but a more cautious one, together with evidence on what it means. Under leakage-aware evaluation, a simple linear model is as good as transformers on EMSCAD, and none of the models trained on the benchmark is ready for today's scams.

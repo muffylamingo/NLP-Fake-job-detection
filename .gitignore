@@ -32,3 +32,7 @@ flagged/
 
 # the stress-test JSON files and results/*.csv are small and ARE committed
 logs/
+docs/latex/*.aux
+docs/latex/*.log
+docs/latex/*.out
+docs/latex/*.synctex.gz
