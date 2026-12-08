@@ -31,7 +31,8 @@ docs/                     proposal, rehber, rapor taslağı
   - `split_random` = SADECE kontrol deneyi: klasik tabakalı rastgele 70/15/15. Rastgele bölmenin skoru ne kadar şişirdiğini ölçmek için.
 - `results/preds_<run>.csv` = `job_id, split, y_true, prob`; sadece val + test satırları. `save_preds()` ile yazılır.
 - `results/stress_<run>.csv` = aynı format, `split = "stress"`.
-- Run isimleri: `m1_tfidf_lr_noweight`, `m1_tfidf_lr`, `m1_tfidf_lr_oversample`, `m2_meta`, `m3_distilbert`, `m3_roberta`, `m4_distilbert_meta`.
+- Run isimleri: `m1_tfidf_lr_noweight`, `m1_tfidf_lr`, `m1_tfidf_lr_oversample`, `m2_meta`, `m3_distilbert`, `m3_roberta`, `m4_distilbert_meta`, `m3_distilbert_lora` (PEFT, `--lora`, r=8, lr 5e-4; model birleştirilmiş kaydedilir).
+- 5-fold CV (ödev şartı, kural 1'in tek istisnası): `scripts/11_cv.py`, sadece ana train+val havuzu, grup duyarlı katmanlar `data/processed/cv/fold_<k>.csv`; tahminler `results/cv/`, özet `results/cv_results.md`. Ana test seti CV'de kullanılmaz.
 - Kontrol deneyi: `m1_tfidf_lr_randomsplit` = `m1_tfidf_lr` ile birebir aynı ayarlar, `split_random` üzerinde. Tahminleri `results/control/preds_m1_tfidf_lr_randomsplit.csv`'ye yazılır (`save_preds(..., results_dir="results/control")`, `split` sütunu = `split_random` değeri); ana tabloya değil, ayrı kontrol satırı olarak raporlanır.
 - Kaydedilen modeller: `models/m1_tfidf_lr.joblib`, `models/m2_meta.joblib` (= `(model, meta_columns)` tuple'ı), `models/<transformer_run>/`.
 
@@ -72,4 +73,5 @@ docs/                     proposal, rehber, rapor taslağı
 - [x] Faz 7: stres testi (`08_eval_stress.py`; recall 0,63–0,72 → 0,09–0,24, ROC 0,97 → 0,57–0,65; H3 güçlü destek, 'transformer daha az düşer' zayıf)
 - [x] Faz 8: açıklanabilirlik + hata analizi (`src/explain.py`, `09_explain.py`; M1 iş tiplerini öğrenmiş, mekanizma kelimelerini değil; `company_profile` alan etiketi meta sızdırıyor; özet `results/error_analysis.md`)
 - [x] Faz 9: Gradio demo (`app/app.py`, M1 açıklamalı + M3/M4, örnekler ST-116/ST-002/ST-159, tarayıcıda test edildi; çalıştır: `python app/app.py`)
+- [x] Faz 10+: ödev şartları için LoRA (`m3_distilbert_lora`), 5-fold CV (`11_cv.py`), ROC + karışıklık matrisi figürleri (`12_figures.py`); LaTeX rapor `docs/latex/main.tex` (Springer LNCS, hocanın şablon sırası)
 - [x] Faz 10: rapor taslağı (`docs/report_draft.md`; H1 desteklenmiyor, H2 kısmen, H3a güçlü, H3b kısmen; [TODO]: hoca şablonu, inceleme cümlesi, RoBERTa epoch değerleri)

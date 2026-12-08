@@ -44,6 +44,7 @@ DEFAULT_COMPARISONS = [
     ("m3_distilbert", "m1_tfidf_lr"),
     ("m4_distilbert_meta", "m3_distilbert"),
     ("m3_roberta", "m3_distilbert"),
+    ("m3_distilbert_lora", "m3_distilbert"),   # PEFT (LoRA) vs full fine-tuning
 ]
 
 

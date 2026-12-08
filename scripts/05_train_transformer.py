@@ -55,6 +55,14 @@ def parse_args():
     ap.add_argument("--grad-checkpointing", action="store_true", help="saves GPU memory")
     ap.add_argument("--smoke", action="store_true", help="tiny subsample, 1 epoch, results/smoke/")
     ap.add_argument("--seed", type=int, default=42)
+    # parameter-efficient fine-tuning (PEFT): train low-rank adapters instead of all weights
+    ap.add_argument("--lora", action="store_true", help="LoRA adapters (peft); base weights frozen")
+    ap.add_argument("--lora-r", type=int, default=8)
+    ap.add_argument("--lora-alpha", type=int, default=16)
+    # 5-fold CV support: a CSV (job_id, split in train/val/test) overrides the main split
+    ap.add_argument("--split-file", default=None, help="CSV with job_id,split (CV folds only)")
+    ap.add_argument("--results-dir", default="results")
+    ap.add_argument("--no-save-model", action="store_true")
     return ap.parse_args()
 
 
@@ -71,6 +79,9 @@ def main():
     t0 = time.time()
 
     df = pd.read_csv("data/processed/processed.csv")
+    if args.split_file:  # CV scenario only; the main experiments always use processed.csv:split
+        fold = pd.read_csv(args.split_file).set_index("job_id")["split"]
+        df = df.assign(split=df.job_id.map(fold)).dropna(subset=["split"])
     train, val, test = (df[df.split == s] for s in ["train", "val", "test"])
     if args.smoke:
         train = small_sample(train, 100, args.seed)
@@ -99,6 +110,19 @@ def main():
         args.model, num_labels=2,
         id2label={0: "legit", 1: "fraud"}, label2id={"legit": 0, "fraud": 1},
         use_kernels=False)
+    if args.lora:
+        from peft import LoraConfig, TaskType, get_peft_model
+        is_distil = model.config.model_type == "distilbert"
+        cfg = LoraConfig(
+            task_type=TaskType.SEQ_CLS, r=args.lora_r, lora_alpha=args.lora_alpha,
+            lora_dropout=0.1,
+            target_modules=["q_lin", "v_lin"] if is_distil else ["query", "value"],
+            modules_to_save=["pre_classifier", "classifier"] if is_distil else ["classifier"])
+        model = get_peft_model(model, cfg)
+        trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        total = sum(p.numel() for p in model.parameters())
+        print(f"LoRA r={args.lora_r}: trainable params {trainable:,} of {total:,} "
+              f"({100 * trainable / total:.2f}%)")
 
     n_pos = int((train.fraudulent == 1).sum())
     n_neg = int((train.fraudulent == 0).sum())
@@ -162,9 +186,11 @@ def main():
     if args.smoke:
         path = save_preds(args.run_name, evalset, probs, prefix="preds", results_dir="results/smoke")
     else:
-        path = save_preds(args.run_name, evalset, probs)
-        trainer.save_model(f"models/{args.run_name}")
-        tok.save_pretrained(f"models/{args.run_name}")
+        path = save_preds(args.run_name, evalset, probs, results_dir=args.results_dir)
+        if not args.no_save_model:
+            final = trainer.model.merge_and_unload() if args.lora else trainer.model
+            final.save_pretrained(f"models/{args.run_name}")  # LoRA merged: loads like a normal model
+            tok.save_pretrained(f"models/{args.run_name}")
     print(f"saved {path}   ({(time.time() - t0) / 60:.1f} min)")
 
 

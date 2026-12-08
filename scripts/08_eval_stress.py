@@ -56,12 +56,14 @@ MODELS = [
     ("m3_distilbert", "hf", "text"),
     ("m4_distilbert_meta", "hf", "text_meta"),
     ("m3_roberta", "hf", "text"),
+    ("m3_distilbert_lora", "hf", "text"),
 ]
 COMPARISONS = [  # A - B on the stress set
     ("m3_distilbert", "m1_tfidf_lr"),        # H1 on modern scams
     ("m4_distilbert_meta", "m3_distilbert"),  # does metadata still help when it carries no signal?
     ("m3_roberta", "m3_distilbert"),
     ("m4_distilbert_meta", "m1_tfidf_lr"),
+    ("m3_distilbert_lora", "m3_distilbert"),
 ]
 FIGURE_MODELS = [("m1_tfidf_lr", "M1 TF-IDF + LR", "#257de0"),
                  ("m3_distilbert", "M3 DistilBERT", "#f47230"),

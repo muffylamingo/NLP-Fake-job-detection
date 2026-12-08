@@ -1,0 +1,457 @@
+% Springer LNCS template (llncs.cls). On Overleaf: New Project -> Templates -> "Springer LNCS",
+% replace main.tex with this file and upload the folder figures/ (copy of results/figures/).
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{hyperref}
+\usepackage{url}
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+
+\begin{document}
+
+\title{Detecting Fraudulent Job Postings with Transformer Models: Can Detectors Trained on Past Scams Catch Today's?}
+\titlerunning{Can Detectors Trained on Past Scams Catch Today's?}
+\author{Mustafa Yusuf \"Ozkan}
+\authorrunning{M. Y. \"Ozkan}
+\institute{\TODO{department, university} \\ Student ID: 22091000281}
+
+\maketitle
+
+% ---------------------------------------------------------------- ABSTRACT (<= 200 words)
+\begin{abstract}
+Fake job postings steal money and personal data from job seekers, and platforms need automatic screening. We benchmark a TF-IDF and logistic-regression baseline, a metadata-only gradient-boosting model, fully fine-tuned DistilBERT and RoBERTa, a parameter-efficient LoRA variant of DistilBERT, and a DistilBERT model that also reads the metadata on the Employment Scam Aegean Dataset (EMSCAD). Because many scams in EMSCAD are near-copies of each other, we split the data by near-duplicate group. Under this leakage-free split, all text models reach a fraud-class F1 between 0.741 and 0.782, no transformer is significantly better than the baseline, and LoRA matches full fine-tuning while training 1.09\% of the parameters. A random split inflates F1 by 0.047, and 5-fold group-aware cross-validation confirms the ranking. To test generalisation in time, we built a controlled synthetic stress-test set of 304 present-day postings whose metadata is independent of the label. Recall falls from 0.63--0.72 to 0.09--0.24 and ROC-AUC from about 0.97 to 0.57--0.68. Model explanations show why: the detectors learned which job types were scammed in 2014, not how scams work.
+\keywords{Online recruitment fraud \and Transformers \and LoRA \and Distribution shift \and Explainability}
+\end{abstract}
+
+% ---------------------------------------------------------------- 1 INTRODUCTION (5 paragraphs)
+\section{Introduction}
+
+Online job platforms have become the main channel through which people look for work, and they have also become an attractive target for fraudsters. Online recruitment fraud (ORF) uses fake job advertisements to obtain something of value from applicants. Some scams collect identity documents, social security numbers or bank details under the pretext of an application or a payroll setup. Others ask for money in the form of training fees, certification costs, equipment purchases or visa processing. A further group turns applicants into unknowing accomplices, for instance by asking them to receive and forward parcels bought with stolen cards or to cash cheques that later bounce. Victims lose money and personal data, and platforms lose the trust of their users. Because a large platform receives far more postings than any team can review by hand, automatic screening is needed. This makes ORF detection a practical natural language processing task: given the text of a job posting and a few structured fields, estimate the probability that the posting is fraudulent and explain the decision to a human moderator.
+
+The public Employment Scam Aegean Dataset (EMSCAD) released by Vidros et al.~\cite{vidros2017} has become the standard benchmark for this task. It contains 17,880 job advertisements from a real applicant tracking system, of which 866 (4.8\%) are labelled fraudulent. Studies on EMSCAD report high scores. Lal et al.~\cite{lal2019} report an average F1 of 94\% with an ensemble of classical learners, and Taneja et al.~\cite{taneja2025} report an F1 of 0.93 with a fine-tuned BERT model. Such numbers suggest that ORF detection is close to solved. However, they are usually obtained on a single random split, and they are often reported as accuracy or as class-averaged F1. Under a 95/5 class ratio, a classifier that labels every posting as legitimate already reaches 95\% accuracy, so these metrics say little about how many scams are actually caught. For a platform, the relevant questions are different: what share of scams does the detector catch, and how many honest employers are wrongly flagged along the way? Only fraud-class precision, recall and F1, together with precision--recall analysis, answer these questions directly, and they are rarely the headline numbers in prior work.
+
+Two further properties of the benchmark make high scores hard to interpret. First, fraudsters reuse templates: the same scam is posted many times with small changes, and the anonymised contact placeholders in EMSCAD repeat across dozens of postings. A random split therefore places near-copies of the same scam in both training and test data, and a model can succeed by recognising a campaign rather than by understanding fraud. Second, EMSCAD was collected between 2012 and 2014. Scam tactics have changed since then: task scams paid in cryptocurrency, interviews held entirely on messaging apps and impersonated recruiters were rare or absent at that time. A detector that scores well on an old test split may still fail on the scams that users meet today. Finally, metadata such as a missing company logo or an empty company profile is strongly correlated with the label, so a model may learn these shortcuts instead of the content of the posting. A fraudster who knows the shortcut can simply upload a logo and fill in a company description. Without separating the contribution of the text from that of the metadata, a high score cannot tell us whether a model reads the posting at all.
+
+This project addresses these issues with a controlled benchmark. We compare a TF-IDF and logistic-regression baseline, a gradient-boosting model that sees only metadata, fully fine-tuned DistilBERT~\cite{sanh2019} and RoBERTa~\cite{liu2019}, a parameter-efficient DistilBERT trained with low-rank adaptation (LoRA)~\cite{hu2022}, and a hybrid DistilBERT that reads the metadata serialised as text. All models use one leakage-free split in which near-duplicate postings are kept together. Thresholds are chosen on validation data only, uncertainty is reported with bootstrap confidence intervals and paired tests, and a 5-fold group-aware cross-validation provides a second view of the results. A control experiment measures how much a random split inflates the scores. To test generalisation in time, we construct a synthetic stress-test set of present-day scams and legitimate postings in which metadata is independent of the label by design. Both classes are written by the same language model from the same template, so a detector cannot succeed by spotting machine-written text or by reading metadata. Finally, we explain the decisions of the linear model exactly, inspect its most confident errors, and package the system as an interactive demo.
+
+The results are clear. On the leakage-free split, all text models reach a fraud-class F1 of about 0.74--0.78, and transformers are not significantly better than the TF-IDF baseline. On the modern stress-test set, every model collapses: the share of scams caught falls from 63--72\% to 9--24\%, while false alarms remain rare. Explanations of the linear model show the reason: it learned the job types that were scammed in 2012--2014 (data entry, administrative assistants) rather than the mechanisms of fraud, and words such as ``passport'', ``WhatsApp'' or ``crypto'' even point towards the legitimate class. A control experiment adds that scores on a random split are inflated, because scams with a near-copy in the training data are all detected. Our contribution is therefore not a higher score but a more careful one, together with evidence about what the score does and does not mean. The rest of the paper is organised as follows. Section~\ref{sec:related} reviews related work, Sections~\ref{sec:problems} and~\ref{sec:contrib} state the problems and contributions, Section~\ref{sec:method} describes the methodology, Section~\ref{sec:results} presents and discusses the results, Section~\ref{sec:comparison} compares them with existing work, and Section~\ref{sec:conclusion} concludes.
+
+% ---------------------------------------------------------------- 2 RELATED WORKS
+\section{Related Works}\label{sec:related}
+
+\textbf{Problem definition and dataset.} Vidros et al.~\cite{vidros2017} characterised online recruitment fraud, released EMSCAD and evaluated bag-of-words representations with classical classifiers. They also described the main scam patterns of the time, many of which were posted as administrative and data-entry jobs. The dataset is redistributed on Kaggle~\cite{kaggle}, which is the version used in this work.
+
+\textbf{Classical and ensemble approaches.} Lal et al.~\cite{lal2019} proposed ORFDetector, an ensemble of classical learners that reports an average F1 of 94\% on EMSCAD. Ullah and Jamjoom~\cite{ullah2023} built an ensemble-based framework for detecting and preventing recruitment fraud and compared several classical learners. These studies combine textual and structured features, but they do not separate the contribution of each source.
+
+\textbf{Transformer approaches.} Taneja et al.~\cite{taneja2025} fine-tuned BERT~\cite{devlin2019} on EMSCAD (Fraud-BERT) and reported an F1 of 0.93. Akram et al.~\cite{akram2024} applied BERT and RoBERTa together with SMOTE~\cite{chawla2002} oversampling. They argued that existing benchmark datasets are outdated and merged postings from several sources. DistilBERT~\cite{sanh2019} and RoBERTa~\cite{liu2019} are the two pre-trained encoders used in this study.
+
+\textbf{Parameter-efficient adaptation.} Full fine-tuning updates every weight of a pre-trained model. Low-rank adaptation (LoRA)~\cite{hu2022} freezes the pre-trained weights and learns a low-rank update for selected weight matrices, which reduces the number of trainable parameters by two orders of magnitude with little loss in accuracy on many tasks. We include a LoRA variant to test whether this holds for fraud detection.
+
+\textbf{Evaluation and explanation.} Saito and Rehmsmeier~\cite{saito2015} showed that precision--recall analysis is more informative than ROC analysis on imbalanced data, which motivates PR-AUC as our primary threshold-free metric. SHAP~\cite{lundberg2017} provides token-level attributions for non-linear models.
+
+\textbf{Gap.} Most prior work reports a single random split and accuracy or averaged F1. Few studies separate text from metadata, and none of those cited here evaluates a model trained on EMSCAD on present-day scam patterns under controlled conditions.
+
+% ---------------------------------------------------------------- 3 PROBLEM STATEMENTS
+\section{Problem Statements}\label{sec:problems}
+
+\noindent\textbf{P1 -- Near-duplicate leakage.} Fraudsters post the same scam many times with small changes. With a random split, near-copies of a training scam appear in the test set, and reported scores partly measure memorisation of campaigns.
+
+\noindent\textbf{P2 -- Class imbalance and metric conventions.} Only 4.8\% of EMSCAD postings are fraudulent. Accuracy and class-averaged F1 are dominated by the legitimate class, so published numbers are hard to compare and can hide poor fraud detection.
+
+\noindent\textbf{P3 -- Temporal distribution shift.} EMSCAD covers 2012--2014, while today's scams use new channels (messaging apps), new payment methods (cryptocurrency) and new pretexts (online tasks, fake recruiters). Whether detectors trained on the benchmark transfer to these scams has not been tested under controlled conditions.
+
+\noindent\textbf{P4 -- Shortcut learning.} Metadata such as a missing logo or an empty company profile correlates strongly with the label. A model may rely on these cues rather than on the content of the posting, which would make it easy to evade.
+
+\noindent\textbf{P5 -- Opaque decisions.} Moderators need to know why a posting is flagged. A probability alone does not support a decision, and it hides what the model has really learned.
+
+% ---------------------------------------------------------------- 4 CONTRIBUTIONS
+\section{Contributions}\label{sec:contrib}
+
+\begin{itemize}
+\item[\textbf{C1}] \textbf{Leakage-aware benchmark (P1, P2).} We group near-duplicate postings, split by group, report fraud-class metrics with bootstrap confidence intervals and paired tests, add a 5-fold group-aware cross-validation, and quantify the inflation caused by a random split with a control experiment.
+\item[\textbf{C2}] \textbf{Full fine-tuning vs.\ parameter-efficient adaptation.} We compare TF-IDF, fully fine-tuned DistilBERT and RoBERTa, and LoRA-adapted DistilBERT under identical conditions.
+\item[\textbf{C3}] \textbf{Modern stress test (P3).} We release a synthetic stress-test set of 304 present-day postings in which metadata is independent of the label by construction, and measure how far models trained on 2012--2014 data fall.
+\item[\textbf{C4}] \textbf{Shortcut analysis (P4).} We compare text-only, metadata-only and combined models, and show that metadata also leaks into ``text-only'' models through field markers.
+\item[\textbf{C5}] \textbf{Explanations and demo (P5).} We analyse what the linear model learned and the most confident errors, and provide a Gradio demo that highlights the phrases behind each decision.
+\end{itemize}
+
+% ---------------------------------------------------------------- 5 METHODOLOGY
+\section{Proposed Methodology}\label{sec:method}
+
+\subsection{System Overview}
+
+Fig.~\ref{fig:pipeline} shows the workflow of the benchmark. A posting is cleaned and turned into a model input, the data are split by near-duplicate group, five model families are trained on the same training set, thresholds are chosen on validation data, and every model is evaluated on the EMSCAD test set, in a 5-fold cross-validation and on the modern stress-test set. Algorithm~\ref{alg:benchmark} gives the corresponding pseudocode.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm, font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, text width=19mm, fill=blue!4},
+  arr/.style={-{Latex[length=2mm]}, thick}]
+\node[box] (raw) {EMSCAD\\17,880 postings\\(5 text fields +\\metadata)};
+\node[box, right=of raw] (prep) {Cleaning\\placeholder\\normalisation\\dedup (15,874)};
+\node[box, right=of prep] (group) {Near-duplicate\\groups (cos $>$ 0.8)\\group-aware\\70/15/15 split};
+\node[box, right=of group, text width=22mm] (models) {M1 TF-IDF + LR\\M2 Metadata GBM\\M3 DistilBERT / RoBERTa\\\phantom{M3 }(full FT, LoRA)\\M4 DistilBERT + meta};
+\node[box, below=7mm of models] (thr) {Threshold on\\validation (max F1)};
+\node[box, left=of thr] (eval) {EMSCAD test\\+ bootstrap CI\\+ 5-fold CV};
+\node[box, left=of eval] (stress) {Modern stress set\\(304, synthetic,\\label-independent\\metadata)};
+\node[box, left=of stress] (xai) {Explanations,\\error analysis,\\Gradio demo};
+\draw[arr] (raw) -- (prep); \draw[arr] (prep) -- (group); \draw[arr] (group) -- (models);
+\draw[arr] (models) -- (thr); \draw[arr] (thr) -- (eval); \draw[arr] (eval) -- (stress); \draw[arr] (stress) -- (xai);
+\end{tikzpicture}
+\caption{Workflow of the proposed benchmark.}\label{fig:pipeline}
+\end{figure}
+
+\begin{algorithm}[t]
+\caption{Leakage-aware benchmark with temporal stress test}\label{alg:benchmark}
+\begin{algorithmic}[1]
+\Require EMSCAD postings $D$, stress set $S$, model families $\mathcal{M}$
+\State $D \gets \Call{Clean}{D}$ \Comment{HTML, URLs, \texttt{\#EMAIL\_<hash>\#} $\to$ \texttt{[EMAIL]}}
+\State $D \gets \Call{RemoveExactDuplicates}{D}$
+\State $G \gets \Call{ConnectedComponents}{\{(i,j): \cos(\mathrm{tfidf}_i,\mathrm{tfidf}_j) > 0.8\}}$
+\State $(D_{tr}, D_{val}, D_{te}) \gets \Call{StratifiedGroupSplit}{D, G, 70/15/15}$
+\ForAll{$m \in \mathcal{M}$}
+  \If{$m$ is a transformer}
+    \State $w_{fraud} \gets \sqrt{N_{legit}/N_{fraud}}$ \Comment{weighted cross-entropy}
+    \State fine-tune $m$ on $D_{tr}$ (all weights, or LoRA adapters only); keep best epoch by PR-AUC on $D_{val}$
+  \Else
+    \State fit $m$ on $D_{tr}$ \Comment{vectoriser / oversampler fitted on $D_{tr}$ only}
+  \EndIf
+  \State $\tau_m \gets \arg\max_\tau F_1(D_{val}, \tau)$ \Comment{threshold never tuned on test}
+  \State report P, R, F1 at $\tau_m$, PR-AUC, ROC-AUC on $D_{te}$ with 95\% bootstrap CIs
+  \State report recall, false-alarm rate, ROC-AUC on $S$ at the same $\tau_m$
+\EndFor
+\State paired bootstrap tests between models; 5-fold group-aware CV on $D_{tr} \cup D_{val}$
+\State explain $M_1$ by $c_g = \mathrm{tfidf}_g \cdot \beta_g$; SHAP examples for DistilBERT
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Dataset}
+
+We use EMSCAD~\cite{vidros2017} in its Kaggle distribution~\cite{kaggle}: 17,880 postings, 18 columns and the binary label \texttt{fraudulent}, with 866 fraudulent postings (4.8\%). Each posting has five free-text fields (title, company profile, description, requirements, benefits) and structured metadata (company logo, screening questions, telecommuting, salary range, employment type, required experience and education).
+
+\subsection{Preprocessing and Leakage-Aware Split}
+
+HTML is unescaped and removed, and URLs are replaced by a token. EMSCAD anonymised contact details as hashed placeholders such as \texttt{\#EMAIL\_<hash>\#}. The same hash recurs across many scams (one e-mail hash appears in 38 fraudulent postings and one URL hash in 85), so the hashes act as fraudster fingerprints. We therefore map them to the generic tokens \texttt{[EMAIL]}, \texttt{[PHONE]} and \texttt{[URL]}. The five fields are concatenated in a fixed order with field markers (\texttt{[TITLE] \dots\ [DESCRIPTION] \dots}), so that the title and company profile always fall inside the 512-token window of the transformers. Removing 2,006 exact duplicates of the cleaned text leaves 15,874 postings, 713 of them fraudulent.
+
+To handle near-duplicates, postings whose TF-IDF cosine similarity exceeds 0.8 are linked, and connected components define 10,775 groups. 44.3\% of fraudulent postings belong to a group with more than one posting, i.e.\ to a scam campaign. A stratified group-aware split (StratifiedGroupKFold, seed 42) assigns whole groups to training (11,112 postings, 499 fraudulent), validation (2,379; 107) and test (2,383; 107). With a plain random split, 37.4\% of the test scams have a near-copy in the training set; with the group-aware split, none have one. The random split is kept only as a control.
+
+\subsection{Models and Adaptation Techniques}
+
+\textbf{M1: TF-IDF + logistic regression.} Word 1--2-grams (minimum document frequency 2, 100,000 features, sublinear term frequency) feed a logistic regression. Three variants handle the class imbalance differently: no weighting, class weights inversely proportional to class frequency, and random oversampling of the fraud class inside the training folds.
+
+\textbf{M2: metadata only.} A histogram gradient-boosting classifier uses the binary flags, whether a salary is given, whether the company profile, requirements or benefits are empty, the description length and one-hot employment type, experience and education. It measures how far metadata shortcuts go on their own.
+
+\textbf{M3: full fine-tuning.} DistilBERT~\cite{sanh2019} (66M parameters) and RoBERTa-base~\cite{liu2019} (125M) are fine-tuned end to end with a classification head. Training uses three epochs, AdamW, a learning rate of $2\times10^{-5}$, batch size 16, weight decay 0.01, maximum length 512 tokens and mixed precision. The class imbalance is handled with a weighted cross-entropy loss,
+\begin{equation}
+\mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N} w_{y_i}\log p_\theta(y_i\mid x_i), \qquad w_{legit}=1,\; w_{fraud}=\sqrt{N_{legit}/N_{fraud}}=\sqrt{10{,}613/499}\approx 4.61,
+\end{equation}
+and the checkpoint with the best validation PR-AUC is kept.
+
+\textbf{M3-LoRA: parameter-efficient fine-tuning.} LoRA~\cite{hu2022} keeps a pre-trained weight matrix $W_0\in\mathbb{R}^{d\times k}$ frozen and learns a low-rank update,
+\begin{equation}
+h = W_0x + \Delta W x = W_0x + \frac{\alpha}{r}BAx, \qquad B\in\mathbb{R}^{d\times r},\; A\in\mathbb{R}^{r\times k},\; r\ll \min(d,k).
+\end{equation}
+We apply LoRA with rank $r=8$, $\alpha=16$ and dropout 0.1 to the query and value projections of every DistilBERT attention layer, and train the classification head fully. Only 739,586 of 67,694,596 parameters (1.09\%) are trainable. Because adapters need a larger step size, the learning rate is $5\times10^{-4}$; all other settings equal M3. After training, the adapters are merged into the base weights, so inference costs the same as for M3.
+
+\textbf{M4: text + metadata.} DistilBERT reads the metadata serialised as text and prepended to the posting (e.g.\ \texttt{[LOGO] no [SALARY] given [REMOTE] no \dots}), with the same training setup as M3. Comparing M3 and M4 isolates the effect of metadata within one architecture.
+
+\subsection{Class Imbalance and Decision Thresholds}
+
+For every model, the decision threshold that maximises F1 on the validation set is applied unchanged to the test set, to the cross-validation folds and to the stress-test set. The test set is never used to choose anything.
+
+\subsection{Modern Stress-Test Set}
+
+\textbf{Composition.} The stress set covers seven present-day scam types with 22 postings each: task scams with crypto payouts, reshipping, fake cheques, messaging-app interviews, upfront fees, identity harvesting and fake recruiters. It also covers eight legitimate categories with 19 postings each: software, healthcare, retail, logistics, education, remote customer support, internships and part-time jobs.
+
+\textbf{Generation.} All postings were written by one large language model (Claude Opus~5.5, December 2026) from a single prompt template, so a detector cannot succeed by recognising machine-written text. Companies are fictional and contact details appear only as \texttt{[EMAIL]}, \texttt{[PHONE]} and \texttt{[URL]}. The template asks for subtle, professional scams and for legitimate postings with scam-like surface cues (``urgent hiring'', ``no experience needed'').
+
+\textbf{Label-independent metadata.} The writer did not choose the metadata. A script first drew metadata ``slots'' (logo, salary, remote, screening questions, empty fields, employment type, experience, education and a length bucket) so that both classes receive exactly the same multiset of values. The texts were then written to fit the slots. For example, the share of postings with a logo is 0.500 in both classes, the share of remote jobs is 0.401 vs.\ 0.408, and the mean description length is 600 vs.\ 611 characters.
+
+\textbf{Checks.} Automatic checks verify the fields, the metadata, the length buckets and the absence of real contact details. No stress posting exceeds a TF-IDF cosine of 0.21 with another stress posting or 0.17 with any EMSCAD posting.
+
+\textbf{Review.} A stratified random sample of 45 postings (3 per type) was reviewed manually, with a second language model as an additional checker, and all scams were screened for a visible scam mechanism. Two scams whose text did not support the label were deleted; no posting was edited after predictions had been computed. The final set has 304 postings, 152 of them fraudulent. \TODO{replace with ``all 304 postings were reviewed manually'' if the full review is completed.}
+
+\textbf{Metrics on the stress set.} The stress set is 50\% fraudulent, while the EMSCAD test set is 4.5\% fraudulent. Precision, F1 and PR-AUC depend on this prevalence and cannot be compared across the two sets. We therefore use recall, the false-alarm rate (the share of legitimate postings flagged) and ROC-AUC on the stress set.
+
+\subsection{Evaluation Protocol}
+
+We report precision, recall and F1 of the fraud class at the validation threshold. PR-AUC is the primary threshold-free metric (its random baseline equals the prevalence, 0.045), and ROC-AUC is secondary. Accuracy is shown only next to the majority baseline. 95\% confidence intervals come from 1,000 bootstrap resamples of the test set, and two models are compared with a paired bootstrap on the same resamples; a difference is called significant when its 95\% interval excludes zero.
+
+For the cross-validation scenario, the training and validation postings (13,491; 606 fraudulent) are divided into five group-aware stratified folds; the EMSCAD test set is not used. In each fold, a group-aware sixth of the four training folds serves as inner validation for checkpoint and threshold selection, and metrics are computed on the held-out fold.
+
+\subsection{Explainability}
+
+For M1, the contribution of an n-gram $g$ to the log-odds of fraud is exactly $c_g = \mathrm{tfidf}_g\,\beta_g$. The intercept plus the sum of all contributions reproduces the model's output. For DistilBERT we compute SHAP~\cite{lundberg2017} token attributions for three stress-test examples. The Gradio demo shows M1's contributions as highlighted text.
+
+% ---------------------------------------------------------------- 6 RESULTS
+\section{Results Presentation and Discussion}\label{sec:results}
+
+\subsection{Dataset Characteristics}
+
+Fig.~\ref{fig:eda} shows that metadata separates the classes strongly. The company profile is missing in 67.8\% of fraudulent postings but only 16.0\% of legitimate ones, and a company logo is present in 32.7\% of fraudulent vs.\ 81.9\% of legitimate postings. This is the shortcut that M2 measures.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.49\linewidth]{figures/eda_missing_fields.png}\hfill
+\includegraphics[width=0.49\linewidth]{figures/eda_binary_flags.png}
+\caption{Missing-field rates (left) and binary metadata flags (right) by class in EMSCAD.}\label{fig:eda}
+\end{figure}
+
+\subsection{Aggregate Performance}
+
+Table~\ref{tab:main} reports the test results. All text models reach a fraud-class F1 between 0.741 and 0.782 and an ROC-AUC between 0.961 and 0.974, while the majority baseline reaches 95.5\% accuracy with an F1 of 0. Paired bootstrap tests show that no transformer is significantly better than the TF-IDF baseline. DistilBERT minus M1 gives $-0.005$ F1 $[-0.065, 0.057]$ and $-0.016$ PR-AUC $[-0.068, 0.031]$. M4 minus M1 with oversampling gives $+0.018$ F1 $[-0.039, 0.080]$. RoBERTa has a significantly lower PR-AUC than DistilBERT ($-0.054$ $[-0.113, -0.001]$). Its validation threshold of 0.031 and its validation PR-AUC still rising at the last epoch suggest that the fixed three-epoch schedule under-trains it. Fig.~\ref{fig:pr} shows the precision--recall curves.
+
+\begin{table}[t]
+\centering
+\caption{EMSCAD test set (2,383 postings, 107 fraudulent). Fraud-class metrics at the validation threshold; 95\% bootstrap CIs in brackets.}\label{tab:main}
+\scriptsize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Precision & Recall & F1 [95\% CI] & PR-AUC [95\% CI] & ROC-AUC \\
+\midrule
+M1 TF-IDF+LR (oversampling) & 0.869 & 0.682 & 0.764 [0.696, 0.822] & \textbf{0.837} [0.779, 0.888] & 0.969 \\
+M1 TF-IDF+LR (class weight) & 0.971 & 0.626 & 0.761 [0.681, 0.826] & 0.829 [0.769, 0.881] & 0.966 \\
+M4 DistilBERT + metadata & 0.856 & \textbf{0.720} & \textbf{0.782} [0.720, 0.836] & 0.827 [0.764, 0.882] & 0.972 \\
+M1 TF-IDF+LR (no weighting) & 0.864 & 0.654 & 0.745 [0.671, 0.808] & 0.816 [0.755, 0.873] & 0.961 \\
+M3 DistilBERT (full FT) & 0.877 & 0.664 & 0.755 [0.678, 0.820] & 0.810 [0.743, 0.868] & 0.970 \\
+M3 DistilBERT (LoRA, 1.09\% params) & 0.897 & 0.654 & 0.757 [0.686, 0.821] & 0.828 [0.762, 0.883] & \textbf{0.974} \\
+M3 RoBERTa (full FT) & 0.776 & 0.710 & 0.741 [0.674, 0.802] & 0.757 [0.679, 0.833] & 0.968 \\
+M2 Metadata only & 0.338 & 0.486 & 0.398 [0.324, 0.470] & 0.322 [0.248, 0.420] & 0.876 \\
+Majority (always legit) & 0.000 & 0.000 & 0.000 & 0.045 & 0.500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/pr_curves.png}
+\caption{Precision--recall curves on the EMSCAD test set.}\label{fig:pr}
+\end{figure}
+
+\subsection{Confusion Matrices}
+
+Fig.~\ref{fig:cm} shows the confusion matrices. M1 with oversampling catches 73 of the 107 test scams with 11 false alarms among 2,276 legitimate postings. M4 catches 77 with 13 false alarms, and DistilBERT catches 71 with 10. The text models make very similar errors. M2 catches 52 scams but raises 102 false alarms, which is why its precision stays at 0.338.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/confusion_matrices.png}
+\caption{Confusion matrices on the EMSCAD test set at the validation thresholds.}\label{fig:cm}
+\end{figure}
+
+\subsection{ROC Analysis}
+
+Fig.~\ref{fig:roc} shows the ROC curves. All text models lie close to the top-left corner (AUC 0.961--0.974), and M2 is clearly lower (0.876). Under a 4.5\% prevalence, small ROC differences translate into large differences in precision, so we read ROC-AUC together with PR-AUC~\cite{saito2015}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.6\linewidth]{figures/roc_curves.png}
+\caption{ROC curves on the EMSCAD test set.}\label{fig:roc}
+\end{figure}
+
+\subsection{Class-Imbalance Strategies}
+
+Table~\ref{tab:imb} isolates the imbalance handling of M1. Without any countermeasure, the default threshold of 0.5 finds only 15.9\% of the scams (F1 0.274). Tuning the threshold on validation alone raises F1 to 0.745. Class weighting and oversampling give F1 values that do not differ significantly from each other or from the unweighted model with a tuned threshold. Their PR-AUC gains are small but significant ($+0.012$ $[0.001, 0.025]$ and $+0.009$ $[0.002, 0.016]$). On this data, threshold tuning is the decisive step.
+
+\begin{table}[t]
+\centering
+\caption{Imbalance handling for M1 on the test set.}\label{tab:imb}
+\scriptsize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+M1 variant & Recall at 0.5 & F1 at 0.5 & F1 at validation threshold \\
+\midrule
+No weighting & 0.159 & 0.274 & 0.745 \\
+Class weight & 0.692 & 0.759 & 0.761 \\
+Random oversampling & 0.664 & 0.751 & 0.764 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Leakage Control and Metric Conventions}\label{sec:leak}
+
+The same M1 model reaches F1 0.808 $[0.740, 0.864]$ on a random split and 0.761 $[0.681, 0.826]$ on the group-aware split. The stronger evidence lies inside the random-split test set. Scams with a near-copy in training are all caught (recall 1.000, F1 0.964, 40 scams), while the remaining scams are caught at a rate of only 0.567 (F1 0.691, 67 scams). Scores on random splits therefore partly measure memorisation of campaigns.
+
+Metric conventions matter as much. The same M1 predictions give a fraud-class F1 of 0.764, a macro F1 of 0.877, a weighted F1 of 0.980 and an accuracy of 0.981. The useless majority baseline already reaches a weighted F1 of 0.933.
+
+\subsection{Text vs.\ Metadata Ablation}
+
+Table~\ref{tab:ablation} compares the input types. Metadata alone is far above chance (PR-AUC 0.322 vs.\ 0.045, ROC-AUC 0.876). Permutation importance shows that M2 relies mainly on an empty company profile (validation PR-AUC drop 0.19) and on a missing logo (0.14). Text is much stronger: M1 minus M2 gives $+0.360$ F1 $[0.253, 0.458]$. Adding metadata to DistilBERT (M4 vs.\ M3) gives $+0.026$ F1 $[-0.017, 0.071]$, which is not significant.
+
+The separation between the input types is not perfectly clean. The field marker word \texttt{company\_profile} is M1's second strongest ``legitimate'' feature (coefficient $-2.49$), so the ``text-only'' model partly learns whether the profile is empty, the same shortcut M2 uses.
+
+\begin{table}[t]
+\centering
+\caption{Ablation by input type (EMSCAD test set).}\label{tab:ablation}
+\scriptsize
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Input & Model & F1 & PR-AUC \\
+\midrule
+Text only & M1 TF-IDF + LR (class weight) & 0.761 & 0.829 \\
+Text only & M3 DistilBERT & 0.755 & 0.810 \\
+Metadata only & M2 Gradient boosting & 0.398 & 0.322 \\
+Text + metadata & M4 DistilBERT + metadata & 0.782 & 0.827 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Full Fine-Tuning vs.\ LoRA}
+
+LoRA reaches the same accuracy as full fine-tuning while updating only 739,586 of 67.7M parameters (1.09\%). On the EMSCAD test set it obtains an F1 of 0.757 $[0.686, 0.821]$, a PR-AUC of 0.828 $[0.762, 0.883]$ and the highest ROC-AUC of all models (0.974), with a validation threshold of 0.473. The paired differences to fully fine-tuned DistilBERT are $+0.000$ F1 $[-0.050, 0.054]$ and $+0.017$ PR-AUC $[-0.020, 0.053]$, both not significant. Training took 6.5 minutes, against 7.8 minutes for full fine-tuning of the same architecture (M4) on the same GPU. The gain in wall-clock time is small because the forward and backward passes through the frozen encoder remain, but the memory for optimiser states and the size of the trainable checkpoint shrink by two orders of magnitude. LoRA also generalises better to the modern stress set (Section~\ref{sec:stress}): its ROC-AUC there is 0.679, higher than that of full fine-tuning by $+0.066$ $[0.026, 0.107]$. A plausible explanation is that the frozen pre-trained weights keep more general language knowledge and overfit less to the 2012--2014 vocabulary. With one seed per model, this observation needs confirmation.
+
+\subsection{5-Fold Cross-Validation}
+
+Table~\ref{tab:cv} and Fig.~\ref{fig:cv} report the 5-fold group-aware cross-validation. The results agree with the single test split. The TF-IDF baselines reach a mean F1 of 0.733--0.742 and a PR-AUC of 0.808--0.815, and fully fine-tuned DistilBERT reaches 0.722 and 0.807. DistilBERT beats M1 with oversampling in only 2 of the 5 folds, both in F1 and in PR-AUC, and the fold-to-fold standard deviation ($\approx$0.04--0.06) is larger than the gap between the models. Metadata alone stays far behind (F1 0.360, PR-AUC 0.376). The conclusion that transformers bring no clear gain on EMSCAD therefore does not depend on one particular split.
+
+\begin{table}[t]
+\centering
+\caption{5-fold group-aware cross-validation (mean $\pm$ standard deviation over folds; held-out folds of $\approx$2,700 postings with 120--123 scams each).}\label{tab:cv}
+\scriptsize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Precision & Recall & F1 & PR-AUC & ROC-AUC \\
+\midrule
+M1 TF-IDF+LR (oversampling) & 0.788 $\pm$ 0.064 & 0.706 $\pm$ 0.063 & \textbf{0.742} $\pm$ 0.043 & \textbf{0.815} $\pm$ 0.058 & \textbf{0.974} $\pm$ 0.008 \\
+M1 TF-IDF+LR (class weight) & 0.807 $\pm$ 0.042 & 0.678 $\pm$ 0.098 & 0.733 $\pm$ 0.061 & 0.808 $\pm$ 0.065 & 0.973 $\pm$ 0.010 \\
+M3 DistilBERT (full FT) & 0.858 $\pm$ 0.054 & 0.630 $\pm$ 0.082 & 0.722 $\pm$ 0.043 & 0.807 $\pm$ 0.045 & 0.969 $\pm$ 0.012 \\
+M2 Metadata only & 0.427 $\pm$ 0.073 & 0.328 $\pm$ 0.140 & 0.360 $\pm$ 0.084 & 0.376 $\pm$ 0.082 & 0.869 $\pm$ 0.033 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/cv_folds.png}
+\caption{Fold-level F1 and PR-AUC in the 5-fold cross-validation.}\label{fig:cv}
+\end{figure}
+
+\subsection{Modern Stress Test}\label{sec:stress}
+
+Table~\ref{tab:stress} shows the results on the stress set, with the thresholds from EMSCAD validation. Every model collapses. The share of scams caught falls from 0.626--0.720 to 0.086--0.237, while the false-alarm rate on legitimate postings stays at 0.013--0.033 for M1, M3, M3-LoRA and M4. The models do not flag everything; they simply do not recognise the new scams. ROC-AUC drops from about 0.97 to 0.57--0.68, so no choice of threshold would repair the problem. A sanity check confirmed that the saved models reproduce their test predictions exactly, so the drop comes from the data and not from the pipeline. M2 falls to chance level (ROC-AUC 0.504), as expected, because the stress-set metadata carries no label information.
+
+\begin{table}[t]
+\centering
+\caption{EMSCAD test vs.\ modern stress set (304 postings, 50\% fraudulent). F1 is not comparable across sets because the prevalence differs.}\label{tab:stress}
+\scriptsize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & Recall: test $\to$ stress [95\% CI] & False alarms: test $\to$ stress & ROC-AUC: test $\to$ stress [95\% CI] \\
+\midrule
+M1 TF-IDF + LR & 0.626 $\to$ 0.086 [0.044, 0.132] & 0.001 $\to$ 0.013 & 0.966 $\to$ 0.633 [0.576, 0.694] \\
+M3 DistilBERT & 0.664 $\to$ 0.138 [0.086, 0.196] & 0.004 $\to$ 0.020 & 0.970 $\to$ 0.613 [0.553, 0.673] \\
+M3 DistilBERT (LoRA) & 0.654 $\to$ 0.217 [0.155, 0.282] & 0.004 $\to$ 0.033 & 0.974 $\to$ 0.679 [0.619, 0.737] \\
+M4 DistilBERT + meta & 0.720 $\to$ 0.237 [0.168, 0.309] & 0.006 $\to$ 0.020 & 0.972 $\to$ 0.654 [0.593, 0.712] \\
+M3 RoBERTa & 0.710 $\to$ 0.197 [0.135, 0.259] & 0.010 $\to$ 0.066 & 0.968 $\to$ 0.574 [0.510, 0.636] \\
+M2 Metadata only & 0.486 $\to$ 0.105 & 0.045 $\to$ 0.105 & 0.876 $\to$ 0.504 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:stresstype} breaks the result down by scam type. The scam types that were rare in 2012--2014 are almost never caught: upfront fees (0.000--0.091 across models), fake recruiters (0.000--0.250), messaging-app interviews (0.045--0.182) and crypto task scams (0.045--0.227). Types that already existed then are caught more often: identity harvesting (0.136--0.455) and fake cheques (0.136--0.364). Transformers keep a significantly higher recall than TF-IDF, but the gain is small: DistilBERT minus M1 gives $+0.052$ $[0.006, 0.101]$. Their ROC-AUC is not higher ($-0.021$ $[-0.081, 0.039]$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/stress_by_type.png}
+\caption{Detection rate per scam type (top) and false-alarm rate per legitimate category (bottom) on the stress set.}\label{fig:stresstype}
+\end{figure}
+
+\subsection{Explainability and Error Analysis}
+
+Fig.~\ref{fig:ngrams} shows M1's strongest n-grams, and they explain the collapse. The strongest ``fraud'' n-grams are job types that were common among 2012--2014 scams (\emph{assistant}, \emph{data entry}, \emph{administrative}, \emph{receptionist}, \emph{clerk}) and the boilerplate of a few repeated campaigns (\emph{apply using below link}). The strongest ``legitimate'' n-grams are tech-company vocabulary (\emph{our}, \emph{web}, \emph{digital}, \emph{clients}). Words that name modern scam mechanisms carry little or even the wrong weight: \emph{fee} has a coefficient of $+0.457$ (rank 1,258 of 100,000), while \emph{passport} ($-0.159$), \emph{check} ($-0.237$), \emph{whatsapp} ($-0.046$) and \emph{crypto} ($-0.029$) point towards the legitimate class. \emph{telegram}, \emph{usdt}, \emph{cheque} and \emph{reship} are not even in the vocabulary.
+
+The stress-set scams that are caught confirm this picture. Only ten are flagged by all three text models (M1, M3, M4), and nine of their ten titles contain ``Assistant'' or ``Data Entry''. On EMSCAD, 27 of the 107 test scams are missed by every text model. They are shorter (median 157 vs.\ 380.5 words) and read like ordinary job advertisements; some of them may be label noise. The most confident false alarms are genuine reception, administrative and call-centre postings, the same job-type shortcut applied to honest advertisements.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/top_ngrams.png}
+\caption{The 20 strongest n-grams of M1 for each class.}\label{fig:ngrams}
+\end{figure}
+
+\subsection{Discussion}
+
+\textbf{H1, ``transformers outperform TF-IDF'': not supported.} On the leakage-free split, no transformer is significantly better than the TF-IDF baseline. Input length does not explain this. 40.2\% of the test postings exceed 512 tokens, yet the transformers do better than M1 on these long postings (F1 0.900--0.920 vs.\ 0.846) and worse on the short ones (0.648--0.673 vs.\ 0.708).
+
+\textbf{H2, ``metadata alone is a strong predictor'': partially supported.} Metadata is a real shortcut, seven times better than chance in PR-AUC, and it even leaks into the text models through field markers. However, it is far weaker than text.
+
+\textbf{H3, ``all models drop on modern scams, transformers less'': the first part is strongly supported, the second only partially.} All models collapse on the stress set. Fully fine-tuned transformers degrade only slightly less in recall and not at all less in ROC-AUC; only the LoRA variant keeps a significantly higher ROC-AUC (0.679), and even it catches just 21.7\% of the modern scams. The explanations show that the detectors learned the labour market of 2012--2014 rather than the mechanisms of fraud.
+
+% ---------------------------------------------------------------- 7 COMPARISON
+\section{Comparison with Existing Works}\label{sec:comparison}
+
+Table~\ref{tab:compare} places our results next to published work on EMSCAD. The published numbers look much higher, but they are not directly comparable, because the split protocol (random vs.\ group-aware) and the F1 convention (fraud class vs.\ averaged) differ. Section~\ref{sec:leak} showed that both choices change the score substantially. With the same predictions, our best fraud-class F1 of 0.764 becomes a weighted F1 of 0.980, and scams with a near-copy in training are detected perfectly.
+
+\begin{table}[t]
+\centering
+\caption{Comparison with existing work on EMSCAD.}\label{tab:compare}
+\scriptsize
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Study & Model & Split & Reported result & Temporal test \\
+\midrule
+Vidros et al.~\cite{vidros2017} & Bag of words + classical & \TODO{} & \TODO{value from paper} & no \\
+Lal et al.~\cite{lal2019} & Ensemble (ORFDetector) & \TODO{} & average F1 94\% & no \\
+Ullah \& Jamjoom~\cite{ullah2023} & Ensemble ML & \TODO{} & \TODO{value from paper} & no \\
+Taneja et al.~\cite{taneja2025} & Fine-tuned BERT & \TODO{} & F1 0.93 & no \\
+Akram et al.~\cite{akram2024} & BERT, RoBERTa + SMOTE & merged sources & \TODO{value from paper} & no \\
+\midrule
+This work & TF-IDF + LR (oversampling) & group-aware & fraud F1 0.764, weighted F1 0.980 & yes \\
+This work & DistilBERT + metadata & group-aware & fraud F1 0.782 & yes \\
+This work, random split & TF-IDF + LR & random & fraud F1 0.808 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our contribution is therefore not a higher score but a more cautious one, together with evidence on what it means. Under leakage-aware evaluation, a simple linear model is as good as transformers on EMSCAD, and none of the models trained on the benchmark is ready for today's scams.
+
+% ---------------------------------------------------------------- 8 CONCLUSION
+\section{Conclusion and Limitations}\label{sec:conclusion}
+
+We benchmarked classical, fully fine-tuned, parameter-efficient (LoRA) and hybrid models for fraudulent job posting detection under a leakage-aware protocol. On EMSCAD, a TF-IDF and logistic-regression model is as accurate as fine-tuned transformers (fraud-class F1 $\approx 0.76$, PR-AUC $\approx 0.83$), a result confirmed by 5-fold group-aware cross-validation. LoRA matches full fine-tuning while training 1.09\% of the parameters. Random splits overstate performance, because scams come in near-duplicate campaigns. The central result concerns time: detectors trained on 2012--2014 postings miss 76--91\% of present-day scams while still rarely raising false alarms. Their explanations show that they learned which jobs were scammed back then rather than how scams work.
+
+\textbf{Limitations.}
+\begin{itemize}
+\item \textbf{Synthetic stress set.} One language model wrote all stress postings. Both classes share its style, but part of the drop may come from a style shift (short, polished texts with a median of 126 words vs.\ 371 in EMSCAD) rather than from new scam types. The review covered a sample of 45 postings and a screen of all scams \TODO{update if the full review is completed}.
+\item \textbf{Single data source.} EMSCAD comes from one applicant tracking system, covers 2012--2014 and is in English only. Some of its labels may be noisy.
+\item \textbf{Truncation.} 40.2\% of the test postings exceed 512 tokens and are truncated by the transformers.
+\item \textbf{No tuning and few seeds.} We ran no hyper-parameter search and trained one seed per transformer, so differences between transformer runs (e.g.\ M4 vs.\ M3, or RoBERTa's weaker result) may partly be seed variance.
+\item \textbf{Small test set and field markers.} With only 107 scams in the test set, the confidence intervals are wide. The field markers let text models read field emptiness.
+\end{itemize}
+
+\textbf{Future work.}
+\begin{itemize}
+\item Collect recent, real labelled scams to confirm the stress-test result.
+\item Retrain without field markers.
+\item Add mechanism-level cues such as payment requests, chat-app contact and requests for identity documents.
+\item Update detectors continuously as scam tactics change.
+\end{itemize}
+
+\section*{Dataset and Code}
+EMSCAD (Employment Scam Aegean Dataset), Kaggle distribution ``Real / Fake Job Posting Prediction'': \url{https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction}.
+Code, stress-test set and demo: \url{https://github.com/muffylamingo/NLP-Fake-job-detection}.
+
+% ---------------------------------------------------------------- REFERENCES
+\begin{thebibliography}{99}
+\bibitem{vidros2017} Vidros, S., Kolias, C., Kambourakis, G., Akoglu, L.: Automatic detection of online recruitment frauds: characteristics, methods, and a public dataset. Future Internet \textbf{9}(1), 6 (2017). \doi:10.3390/fi9010006
+\bibitem{kaggle} Bansal, S.: Real / Fake Job Posting Prediction. Kaggle dataset (2020). \url{https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction}
+\bibitem{lal2019} Lal, S., Jiaswal, R., Sardana, N., Verma, A., Kaur, A., Mourya, R.: ORFDetector: ensemble learning based online recruitment fraud detection. In: Proc. 12th Int. Conf. on Contemporary Computing (IC3). IEEE (2019)
+\bibitem{ullah2023} Ullah, Z., Jamjoom, M.: A smart secured framework for detecting and averting online recruitment fraud using ensemble machine learning techniques. PeerJ Computer Science \textbf{9}, e1234 (2023). \doi:10.7717/peerj-cs.1234
+\bibitem{taneja2025} Taneja, K., Vashishtha, J., et al.: Fraud-BERT: transformer based context aware online recruitment fraud detection. Discover Computing, Springer (2025). \doi:10.1007/s10791-025-09502-8
+\bibitem{akram2024} Akram, N., Irfan, R., Al-Shamayleh, A.S., Kousar, A., Qaddos, A., Imran, M., Akhunzada, A.: Online recruitment fraud (ORF) detection using deep learning approaches. IEEE Access (2024). \doi:10.1109/ACCESS.2024.3435670
+\bibitem{devlin2019} Devlin, J., Chang, M.-W., Lee, K., Toutanova, K.: BERT: pre-training of deep bidirectional transformers for language understanding. In: Proc. NAACL-HLT (2019)
+\bibitem{sanh2019} Sanh, V., Debut, L., Chaumond, J., Wolf, T.: DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter. arXiv:1910.01108 (2019)
+\bibitem{liu2019} Liu, Y., et al.: RoBERTa: a robustly optimized BERT pretraining approach. arXiv:1907.11692 (2019)
+\bibitem{chawla2002} Chawla, N.V., Bowyer, K.W., Hall, L.O., Kegelmeyer, W.P.: SMOTE: synthetic minority over-sampling technique. Journal of Artificial Intelligence Research \textbf{16}, 321--357 (2002)
+\bibitem{saito2015} Saito, T., Rehmsmeier, M.: The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. PLoS ONE \textbf{10}(3), e0118432 (2015)
+\bibitem{lundberg2017} Lundberg, S.M., Lee, S.-I.: A unified approach to interpreting model predictions. In: Advances in Neural Information Processing Systems (NeurIPS) (2017)
+\bibitem{hu2022} Hu, E.J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., Chen, W.: LoRA: low-rank adaptation of large language models. In: Proc. Int. Conf. on Learning Representations (ICLR) (2022)
+\end{thebibliography}
+
+\end{document}

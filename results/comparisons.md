@@ -10,4 +10,5 @@ Difference A - B computed on the SAME 1000 resamples of the test set, each model
 | m3_distilbert | m1_tfidf_lr | -0.005 | [-0.065, 0.057] | no | -0.016 | [-0.068, 0.031] | no |
 | m4_distilbert_meta | m3_distilbert | 0.026 | [-0.017, 0.071] | no | 0.016 | [-0.004, 0.039] | no |
 | m3_roberta | m3_distilbert | -0.015 | [-0.068, 0.040] | no | -0.054 | [-0.113, -0.001] | yes |
+| m3_distilbert_lora | m3_distilbert | 0.000 | [-0.050, 0.054] | no | 0.017 | [-0.020, 0.053] | no |
 | m4_distilbert_meta | m1_tfidf_lr_oversample | 0.018 | [-0.039, 0.080] | no | -0.009 | [-0.053, 0.034] | no |
