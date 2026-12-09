@@ -63,15 +63,15 @@ In the leakage-free split, all text models reach similar performance, with F1 sc
 % ---------------------------------------------------------------- 3 PROBLEM STATEMENTS
 \section{Problem Statements}\label{sec:problems}
 
-\noindent\textbf{P1 -- Near-duplicate leakage.} Fraudsters post the same scam many times with small changes. With a random split, near-copies of a training scam appear in the test set, and reported scores partly measure memorisation of campaigns.
+\noindent\textbf{P1 -- Near-duplicate leakage.} The frauds will be duplicated many times with minor variations. If the partition is done randomly, then the split would have several instances of the same scam being present in both training and test sets, thus resulting in memorization of these scams.
 
-\noindent\textbf{P2 -- Class imbalance and metric conventions.} Only 4.8\% of EMSCAD postings are fraudulent. Accuracy and class-averaged F1 are dominated by the legitimate class, so published numbers are hard to compare and can hide poor fraud detection.
+\noindent\textbf{P2 -- Class imbalance.} Just 4.8\% of the EMSCAD posts are fake. The performance measures that have been considered in many studies before are accuracy and F1 measure for all classes, and those are affected by non-fraud samples mostly.
 
-\noindent\textbf{P3 -- Temporal distribution shift.} EMSCAD covers 2012--2014, while today's scams use new channels (messaging apps), new payment methods (cryptocurrency) and new pretexts (online tasks, fake recruiters). Whether detectors trained on the benchmark transfer to these scams has not been tested under controlled conditions.
+\noindent\textbf{P3 -- Distribution shifts.} The EMSCAD dataset was collected between 2012 and 2014. Since then, the channels through which scammers publish their scams have changed, with messaging apps being common means of communication, and cryptocurrency being the common method of payment. There are some new forms of scamming like the fake recruiter scam and online task scams. It is unknown whether or not detectors that have been trained using EMSCAD are effective against these scams.
 
-\noindent\textbf{P4 -- Shortcut learning.} Metadata such as a missing logo or an empty company profile correlates strongly with the label. A model may rely on these cues rather than on the content of the posting, which would make it easy to evade.
+\noindent\textbf{P4 -- Shortcut learning.} Some metadata such as lack of company logo and profile information could be used to identify the fraud. Such models can be fooled very easily by such clues.
 
-\noindent\textbf{P5 -- Opaque decisions.} Moderators need to know why a posting is flagged. A probability alone does not support a decision, and it hides what the model has really learned.
+\noindent\textbf{P5 -- Opaque decisions.} The decision process of the model needs to provide an explanation for its decision of whether a post is a scam. Saying that the post is xx\% likely to be a scam does not help much.
 
 % ---------------------------------------------------------------- 4 CONTRIBUTIONS
 \section{Contributions}\label{sec:contrib}
