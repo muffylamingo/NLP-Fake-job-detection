@@ -256,7 +256,7 @@ Figure~\ref{fig:cm} plots confusion matrices. M1 with oversampling identifies 73
 
 \subsection{ROC Analysis}
 
-Fig.~\ref{fig:roc} shows the ROC curves. All text models lie close to the top-left corner (AUC 0.961--0.974), and M2 is clearly lower (0.876). Under a 4.5\% prevalence, small ROC differences translate into large differences in precision, so we read ROC-AUC together with PR-AUC~\cite{saito2015}.
+Figure~\ref{fig:roc} presents the ROC curves. All the text classifiers have ROCs close to the top left corner (AUC 0.961--0.974) while M2 has a noticeably lower one (0.876). For a prevalence rate of 4.5\%, ROC differences lead to big precision differences, so we look at ROC-AUC and PR-AUC together~\cite{saito2015}.
 
 \begin{figure}[t]
 \centering
@@ -264,9 +264,9 @@ Fig.~\ref{fig:roc} shows the ROC curves. All text models lie close to the top-le
 \caption{ROC curves on the EMSCAD test set.}\label{fig:roc}
 \end{figure}
 
-\subsection{Class-Imbalance Strategies}
+\subsection{Class-Imbalance Approaches}
 
-Table~\ref{tab:imb} isolates the imbalance handling of M1. Without any countermeasure, the default threshold of 0.5 finds only 15.9\% of the scams (F1 0.274). Tuning the threshold on validation alone raises F1 to 0.745. Class weighting and oversampling give F1 values that do not differ significantly from each other or from the unweighted model with a tuned threshold. Their PR-AUC gains are small but significant ($+0.012$ $[0.001, 0.025]$ and $+0.009$ $[0.002, 0.016]$). On this data, threshold tuning is the decisive step.
+The results for the class imbalance correction of M1 are provided in Table~\ref{tab:imb}. Without any correction, the default cutoff value of 0.5 only detects 15.9\% of the scams (F1 0.274). Threshold adjustment based on validation gives an F1 score of 0.745. Both class weight balancing and oversampling result in almost the same F1 scores which are not significantly different from those of the threshold-adjusted model without class weight balancing. The improvements in PR-AUC are small but significant ($+0.012$ $[0.001, 0.025]$ and $+0.009$ $[0.002, 0.016]$). In this case, threshold adjustment is key.
 
 \begin{table}[t]
 \centering
