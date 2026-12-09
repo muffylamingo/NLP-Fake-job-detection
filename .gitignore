@@ -36,3 +36,4 @@ docs/latex/*.aux
 docs/latex/*.log
 docs/latex/*.out
 docs/latex/*.synctex.gz
+docs/latex/sections_plain.txt
