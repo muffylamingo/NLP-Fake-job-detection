@@ -27,6 +27,7 @@ def plain(t):
     t = re.sub(r"\\subsection\{([^}]*)\}", r"[\1]", t)
     t = re.sub(r"\\texttt\{([^}]*)\}", r"\1", t)
     t = t.replace("\\#", "#").replace("\\_", "_").replace("`", "'")
+    t = re.sub(r"\\\\[ \t]*\n", "\n", t)   # LaTeX line breaks (\\) at line ends
     t = t.replace("\\begin{itemize}", "").replace("\\end{itemize}", "")
     t = re.sub(r"\\item\[([^\]]*)\]", r"\n\1", t)
     t = t.replace("\\noindent", "").replace("\\allowbreak ", "").replace("\\%", "%")
