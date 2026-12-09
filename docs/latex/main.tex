@@ -77,17 +77,17 @@ In the leakage-free split, all text models reach similar performance, with F1 sc
 \section{Contributions}\label{sec:contrib}
 
 \begin{itemize}
-\item[\textbf{C1}] \textbf{Leakage-aware benchmark (P1, P2).} We group near-duplicate postings, split by group, report fraud-class metrics with bootstrap confidence intervals and paired tests, add a 5-fold group-aware cross-validation, and quantify the inflation caused by a random split with a control experiment.
-\item[\textbf{C2}] \textbf{Full fine-tuning vs.\ parameter-efficient adaptation.} We compare TF-IDF, fully fine-tuned DistilBERT and RoBERTa, and LoRA-adapted DistilBERT under identical conditions.
-\item[\textbf{C3}] \textbf{Modern stress test (P3).} We release a synthetic stress-test set of 304 present-day postings in which metadata is independent of the label by construction, and measure how far models trained on 2012--2014 data fall.
-\item[\textbf{C4}] \textbf{Shortcut analysis (P4).} We compare text-only, metadata-only and combined models, and show that metadata also leaks into ``text-only'' models through field markers.
-\item[\textbf{C5}] \textbf{Explanations and demo (P5).} We analyse what the linear model learned and the most confident errors, and provide a Gradio demo that highlights the phrases behind each decision.
+\item[\textbf{C1}] \textbf{Leakage-aware evaluation (P1, P2).} Clustering of duplicate records and segmentation of the database into clusters, calculation of class-based metrics of fraud with bootstrap confidence intervals and paired statistical tests. 5-fold cross-validation for group-aware, determination of the score inflation from the splitting randomly by means of a control experiment.
+\item[\textbf{C2}] \textbf{Full fine-tuning vs parameter-efficient adaptation.} We will be performing the comparison of TF-IDF, DistilBERT and RoBERTa fine-tuned, and DistilBERT parameter-efficient adapted with LoRA. The models are evaluated in the same way.
+\item[\textbf{C3}] \textbf{Stress testing (P3).} The construction of a stress test of 304 synthetic current listings with metadata separate from the label. This allows us to evaluate models based on the 2012--2014 data set.
+\item[\textbf{C4}] \textbf{Shortcut learning (P4).} We evaluate text-only, metadata-only and combination models and find that metadata can also be leaked to text-only models via field markers.
+\item[\textbf{C5}] \textbf{Explanations and demo (P5).} Decisions of the linear model and their analysis, analysis of confident but incorrect predictions and demo construction using Gradio.
 \end{itemize}
 
-\noindent\textbf{Hypotheses.} The project proposal stated three hypotheses, which Section~\ref{sec:discussion} evaluates against the results:
-\textbf{H1} -- transformer models outperform the TF-IDF baseline in fraud-class F1 and PR-AUC;
-\textbf{H2} -- metadata alone is a surprisingly strong predictor, revealing shortcut features;
-\textbf{H3} -- all models lose performance on the modern stress-test set, and the drop is smaller for transformer models than for the TF-IDF baseline.
+\noindent\textbf{Hypotheses.} Section~\ref{sec:discussion} considers the following hypotheses as stated in the project proposal:
+\textbf{H1:} Transformer models have better fraud class F1 and PR-AUC scores than TF-IDF.
+\textbf{H2:} Metadata by itself is quite a good predictor, showing shortcut properties.
+\textbf{H3:} All models will be less effective at the new stress test, and the degradation will be less pronounced for transformers compared to TF-IDF.
 
 % ---------------------------------------------------------------- 5 METHODOLOGY
 \section{Proposed Methodology}\label{sec:method}
