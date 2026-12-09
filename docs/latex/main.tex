@@ -285,15 +285,15 @@ Random oversampling & 0.664 & 0.751 & 0.764 \\
 
 \subsection{Leakage Control and Metric Conventions}\label{sec:leak}
 
-The same M1 model reaches F1 0.808 $[0.740, 0.864]$ on a random split and 0.761 $[0.681, 0.826]$ on the group-aware split. The stronger evidence lies inside the random-split test set. Scams with a near-copy in training are all caught (recall 1.000, F1 0.964, 40 scams), while the remaining scams are caught at a rate of only 0.567 (F1 0.691, 67 scams). Scores on random splits therefore partly measure memorisation of campaigns.
+The same M1 model achieves F1 0.808 $[0.740, 0.864]$ on the random split and 0.761 $[0.681, 0.826]$ on the group-aware split. The more convincing results are found in the test set of the random-split partitioning. All scam examples with a close match in training data are correctly identified (recall 1.000, F1 0.964, 40 scams), and the rest are identified at a lower rate of only 0.567 (F1 0.691, 67 scams). The scores for the random splits hence partly reflect memorisation of campaigns.
 
-Metric conventions matter as much. The same M1 predictions give a fraud-class F1 of 0.764, a macro F1 of 0.877, a weighted F1 of 0.980 and an accuracy of 0.981. The useless majority baseline already reaches a weighted F1 of 0.933.
+Metric conventions have their own significance. The same M1 predictions yield a fraud class F1 of 0.764, a macro F1 of 0.877, a weighted F1 of 0.980 and an accuracy of 0.981. The trivial majority baseline already attains a weighted F1 of 0.933.
 
 \subsection{Text vs.\ Metadata Ablation}
 
-Table~\ref{tab:ablation} compares the input types. Metadata alone is far above chance (PR-AUC 0.322 vs.\ 0.045, ROC-AUC 0.876). Permutation importance shows that M2 relies mainly on an empty company profile (validation PR-AUC drop 0.19) and on a missing logo (0.14). Text is much stronger: M1 minus M2 gives $+0.360$ F1 $[0.253, 0.458]$. Adding metadata to DistilBERT (M4 vs.\ M3) gives $+0.026$ F1 $[-0.017, 0.071]$, which is not significant.
+Table~\ref{tab:ablation} presents the comparison of the input types. Metadata alone performs well above the chance (PR-AUC 0.322 vs.\ 0.045, ROC-AUC 0.876). The permutation importance indicates that M2 model largely depends on the absence of a company profile (validation PR-AUC drop 0.19) and logo (0.14). Text proves to be very strong: the F1 difference M1 $-$ M2 equals $+0.360$ $[0.253, 0.458]$. Additional metadata in DistilBERT (M4 vs.\ M3) leads to an insignificant improvement of F1 difference $+0.026$ $[-0.017, 0.071]$.
 
-The separation between the input types is not perfectly clean. The field marker word \texttt{company\_profile} is M1's second strongest ``legitimate'' feature (coefficient $-2.49$), so the ``text-only'' model partly learns whether the profile is empty, the same shortcut M2 uses.
+The distinction between the input types is not quite pure. The marker of the text field \texttt{company\_profile} emerges as M1's second strongest ``legitimate'' feature (coefficient $-2.49$), so the ``text-only'' model partially learns if there is any text in the profile field, just like the shortcut M2 does.
 
 \begin{table}[t]
 \centering
