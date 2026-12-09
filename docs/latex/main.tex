@@ -155,50 +155,49 @@ These postings are clustered using the TF-IDF cosine similarity metric with a si
 
 \textbf{M1: TF-IDF + logistic regression.} Word 1--2-grams (minimum document frequency 2, 100,000 features, sublinear term frequency) feed a logistic regression. Three variants handle the class imbalance differently: no weighting, class weights inversely proportional to class frequency, and random oversampling of the fraud class inside the training folds.
 
-\textbf{M2: metadata only.} A histogram gradient-boosting classifier uses the binary flags, whether a salary is given, whether the company profile, requirements or benefits are empty, the description length and one-hot employment type, experience and education. It measures how far metadata shortcuts go on their own.
+\textbf{M2: metadata only.} The classifier for histogram gradient boosting will use binary variables (logo, questions, remote), salary provided or not, if there is no information about the company, requirements or benefits, length of description, job type, educational and professional experience levels. This is to test how much predictive power metadata contains.
 
-\textbf{M3: full fine-tuning.} DistilBERT~\cite{sanh2019} (66M parameters) and RoBERTa-base~\cite{liu2019} (125M) are fine-tuned end to end with a classification head. Training uses three epochs, AdamW, a learning rate of $2\times10^{-5}$, batch size 16, weight decay 0.01, maximum length 512 tokens and mixed precision. The class imbalance is handled with a weighted cross-entropy loss,
+\textbf{M3: full fine-tuning.} DistilBERT~\cite{sanh2019} (66M parameters) and RoBERTa-base~\cite{liu2019} (125M parameters) are fine-tuned with a classification head. Three epochs of AdamW with a learning rate of $2\times10^{-5}$, weight decay of 0.01, batch size 16 and a maximum token limit of 512, are used. To account for the class imbalance, a weighted cross entropy loss is used as
 \begin{equation}
 \mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N} w_{y_i}\log p_\theta(y_i\mid x_i),
 \end{equation}
-with $w_{legit}=1$ and $w_{fraud}=\sqrt{N_{legit}/N_{fraud}}=\sqrt{10{,}613/499}\approx 4.61$,
-and the checkpoint with the best validation PR-AUC is kept.
+where $w_{legit}=1$ and $w_{fraud}=\sqrt{N_{legit}/N_{fraud}}=\sqrt{10{,}613/499}\approx 4.61$, and we keep the model from the best validation PR-AUC score checkpoint.
 
-\textbf{M3-LoRA: parameter-efficient fine-tuning.} LoRA~\cite{hu2022} keeps a pre-trained weight matrix $W_0\in\mathbb{R}^{d\times k}$ frozen and learns a low-rank update,
+\textbf{M3-LoRA: parameter-efficient fine-tuning.} LoRA~\cite{hu2022} freezes weight matrix $W_0\in\mathbb{R}^{d\times k}$ and adds low-rank update matrix,
 \begin{equation}
 h = W_0x + \Delta W x = W_0x + \frac{\alpha}{r}BAx, \qquad B\in\mathbb{R}^{d\times r},\; A\in\mathbb{R}^{r\times k},\; r\ll \min(d,k).
 \end{equation}
-We apply LoRA with rank $r=8$, $\alpha=16$ and dropout 0.1 to the query and value projections of every DistilBERT attention layer, and train the classification head fully. Only 739,586 of 67,694,596 parameters (1.09\%) are trainable. Because adapters need a larger step size, the learning rate is $5\times10^{-4}$; all other settings equal M3. After training, the adapters are merged into the base weights, so inference costs the same as for M3.
+For our setup, we use $r=8$, $\alpha=16$ and dropout of 0.1, to learn the adapters for the projection of query and value of the attention layer in DistilBERT. All other parameters of the model remain unchanged and the classification layer of the model is fine tuned. This results in only 739,586 of the total 67,694,596 parameters of the model (1.09\%) being updated. Since adapters require a larger step size, the learning rate is changed to $5\times10^{-4}$. Once trained, the learned adapter weights are added back to the base model. Hence there is no overhead in inference.
 
-\textbf{M4: text + metadata.} DistilBERT reads the metadata serialised as text and prepended to the posting (e.g.\ \texttt{[LOGO] no [SALARY] given [REMOTE] no \dots}), with the same training setup as M3. Comparing M3 and M4 isolates the effect of metadata within one architecture.
+\textbf{M4: text + metadata.} DistilBERT processes the metadata in a textual format before the posting text (e.g.\ \texttt{[LOGO] no [SALARY] given [REMOTE] no \dots}), using the same setup as in M3. Thus, comparing M3 and M4 allows to evaluate the use of metadata in the same model architecture.
 
 \subsection{Class Imbalance and Decision Thresholds}
 
-For every model, the decision threshold that maximises F1 on the validation set is applied unchanged to the test set, to the cross-validation folds and to the stress-test set. The test set is never used to choose anything.
+In every model the decision threshold that gives the highest F1 value on the validation set is used on the test set, the cross validation folds and the stress test set. The test set is not used for threshold value optimization in any case.
 
 \subsection{Modern Stress-Test Set}
 
-\textbf{Composition.} The stress set covers seven present-day scam types with 22 postings each: task scams with crypto payouts, reshipping, fake cheques, messaging-app interviews, upfront fees, identity harvesting and fake recruiters. It also covers eight legitimate categories with 19 postings each: software, healthcare, retail, logistics, education, remote customer support, internships and part-time jobs.
+\textbf{Composition.} The modern stress test set consists of 22 posts for each of the following scam types: task scams paying in cryptocurrency, fake checks, fake jobs on chat apps, prepayment scams, identity theft and job interview scams. There are 19 posts for the following legitimate types of employment: software engineering, retail, healthcare, delivery/logistics, online and distance learning, distance and offsite customer service, internship, and part-time jobs.
 
-\textbf{Generation.} All postings were written by one large language model (Claude Opus~5.5, December 2026) from a single prompt template, so a detector cannot succeed by recognising machine-written text. Companies are fictional and contact details appear only as \texttt{[EMAIL]}, \texttt{[PHONE]} and \texttt{[URL]}. The template asks for subtle, professional scams and for legitimate postings with scam-like surface cues (``urgent hiring'', ``no experience needed'').
+\textbf{Generation.} All posts were created by one large language model (Claude Opus~5.5, December 2026), using one prompt template only, which means that texts in both categories are computer-generated, and no model will be able to distinguish between them. The companies used are fictional, contact details appear as \texttt{[EMAIL]}, \texttt{[PHONE]} and \texttt{[URL]}. Posts for the scams and for the legitimate jobs (which use clickbait like ``Immediate Hire'' and ``No experience needed'') are created as professionally as possible to appear genuine.
 
-\textbf{Label-independent metadata.} The writer did not choose the metadata. A script first drew metadata ``slots'' (logo, salary, remote, screening questions, empty fields, employment type, experience, education and a length bucket) so that both classes receive exactly the same multiset of values. The texts were then written to fit the slots. For example, the share of postings with a logo is 0.500 in both classes, the share of remote jobs is 0.401 vs.\ 0.408, and the mean description length is 600 vs.\ 611 characters.
+\textbf{Label-independent metadata.} The writer did not choose the metadata. A script initially selected the ``slot'' types for metadata including (logo, salary, remote, screening questions, empty fields, employment type, level of experience, level of education and length) such that both classes had the same values. Texts were then written to fit those slots. For example, 50\% of the posts for each class contain a company logo. Lengths of descriptions are 600 and 611 characters for authentic and fraudulent posts.
 
-\textbf{Checks.} Automatic checks verify the fields, the metadata, the length buckets and the absence of real contact details. No stress posting exceeds a TF-IDF cosine of 0.21 with another stress posting or 0.17 with any EMSCAD posting.
+\textbf{Checks.} Automatic checks on fields and metadata were used, along with verifying no length buckets were empty, and that there were no real contact details. No stress posting had a TF-IDF cosine of more than 0.21 with any other stress posting, and no stress posting had a TF-IDF cosine of more than 0.17 with any EMSCAD posting.
 
-\textbf{Review.} A stratified random sample of 45 postings (3 per type) was reviewed manually, with a second language model as an additional checker, and all scams were screened for a visible scam mechanism. Two scams whose text did not support the label were deleted; no posting was edited after predictions had been computed. The final set has 304 postings, 152 of them fraudulent. \TODO{replace with ``all 304 postings were reviewed manually'' if the full review is completed.}
+\textbf{Review.} From 45 randomly sampled postings (3 per type), each was reviewed by a human and checked with a second language model, looking for clear scam characteristics in any of the scams. Postings, whose text didn't correspond to the fraudulent classification, were deleted; there were 2 such scams. No postings were edited following predictions. The final set contained 304 postings, 152 fraudulent. \TODO{replace with ``all 304 postings were reviewed manually'' on complete review.}
 
-\textbf{Metrics on the stress set.} The stress set is 50\% fraudulent, while the EMSCAD test set is 4.5\% fraudulent. Precision, F1 and PR-AUC depend on this prevalence and cannot be compared across the two sets. We therefore use recall, the false-alarm rate (the share of legitimate postings flagged) and ROC-AUC on the stress set.
+\textbf{Metrics on the stress set.} Stress test set is 50\% fraudulent, EMSCAD test set is 4.5\% fraudulent. Because precision, F1, and PR-AUC are dependent on the ratio of positive instances, we focus on recall, false alarm rate (proportion of negative instances detected as positive) and the area under the ROC curve (ROC-AUC) for the stress test set.
 
 \subsection{Evaluation Protocol}
 
-We report precision, recall and F1 of the fraud class at the validation threshold. PR-AUC is the primary threshold-free metric (its random baseline equals the prevalence, 0.045), and ROC-AUC is secondary. Accuracy is shown only next to the majority baseline. 95\% confidence intervals come from 1,000 bootstrap resamples of the test set, and two models are compared with a paired bootstrap on the same resamples; a difference is called significant when its 95\% interval excludes zero.
+We report precision, recall, and F1 of the fraud class at the validation threshold. PR-AUC is the primary metric that is threshold-free, with a random baseline of 0.045, whereas ROC-AUC is secondary. Next to the majority baseline we report accuracy only. We use 1,000 bootstrap samples of the test set to report 95\% confidence intervals and to test the difference of performance between the two models. To obtain significance of the difference between the two models the interval of the bootstrap comparison should exclude zero.
 
-For the cross-validation scenario, the training and validation postings (13,491; 606 fraudulent) are divided into five group-aware stratified folds; the EMSCAD test set is not used. In each fold, a group-aware sixth of the four training folds serves as inner validation for checkpoint and threshold selection, and metrics are computed on the held-out fold.
+In the cross-validation setting we group the 13,491 posts, containing 606 fraud posts, into five folds, to obtain stratified, group-aware samples. The test set of the EMSCAD dataset was not used for validation. From each of the four training folds we held out a group-aware 1/6th of posts to act as a validation set for that model and obtain its optimal threshold. The metrics of that model are computed using the held-out fold.
 
 \subsection{Explainability}
 
-For M1, the contribution of an n-gram $g$ to the log-odds of fraud is exactly $c_g = \mathrm{tfidf}_g\,\beta_g$. The intercept plus the sum of all contributions reproduces the model's output. For DistilBERT we compute SHAP~\cite{lundberg2017} token attributions for three stress-test examples. The Gradio demo shows M1's contributions as highlighted text.
+For model M1, log odds of post being a fraud is calculated as the sum of $\mathrm{tfidf}_g\cdot\beta_g$ for all the n-grams and the constant. For DistilBERT we get the token attributions for three stress examples using SHAP~\cite{lundberg2017}. For model M1 we show the text contribution using the Gradio interface.
 
 % ---------------------------------------------------------------- 6 RESULTS
 \section{Results Presentation and Discussion}\label{sec:results}

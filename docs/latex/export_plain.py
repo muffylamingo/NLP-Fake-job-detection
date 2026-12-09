@@ -15,7 +15,7 @@ SECTIONS = [
     ("2 RELATED WORKS", "\\label{sec:related}", RULE + " 3 PROBLEM"),
     ("3 PROBLEM STATEMENTS", "\\label{sec:problems}", RULE + " 4 CONTRIBUTIONS"),
     ("4 CONTRIBUTIONS", "\\label{sec:contrib}", RULE + " 5 METHODOLOGY"),
-    ("5 PROPOSED METHODOLOGY (5.1-5.3)", "\\label{sec:method}", "\\subsection{Models and Adaptation Techniques}"),
+    ("5 PROPOSED METHODOLOGY", "\\label{sec:method}", RULE + " 6 RESULTS"),
 ]
 
 
