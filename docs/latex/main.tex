@@ -202,9 +202,9 @@ For model M1, log odds of post being a fraud is calculated as the sum of $\mathr
 % ---------------------------------------------------------------- 6 RESULTS
 \section{Results Presentation and Discussion}\label{sec:results}
 
-\subsection{Dataset Characteristics}
+\subsection{Characteristics of the Dataset}
 
-Fig.~\ref{fig:eda} shows that metadata separates the classes strongly. The company profile is missing in 67.8\% of fraudulent postings but only 16.0\% of legitimate ones, and a company logo is present in 32.7\% of fraudulent vs.\ 81.9\% of legitimate postings. This is the shortcut that M2 measures.
+Figure~\ref{fig:eda} demonstrates that metadata discriminates classes effectively. Specifically, the absence of a company profile accounts for 67.8\% of fraudulent postings against 16.0\% of legitimate ones; the presence of a company logo accounts for 32.7\% of fraudulent postings against 81.9\% of legitimate ones. This is what M2 exploits.
 
 \begin{figure}[t]
 \centering
@@ -213,9 +213,9 @@ Fig.~\ref{fig:eda} shows that metadata separates the classes strongly. The compa
 \caption{Missing-field rates (left) and binary metadata flags (right) by class in EMSCAD.}\label{fig:eda}
 \end{figure}
 
-\subsection{Aggregate Performance}
+\subsection{Performance Metrics for the Aggregate}
 
-Table~\ref{tab:main} reports the test results. All text models reach a fraud-class F1 between 0.741 and 0.782 and an ROC-AUC between 0.961 and 0.974, while the majority baseline reaches 95.5\% accuracy with an F1 of 0. Paired bootstrap tests show that no transformer is significantly better than the TF-IDF baseline. DistilBERT minus M1 gives $-0.005$ F1 $[-0.065, 0.057]$ and $-0.016$ PR-AUC $[-0.068, 0.031]$. M4 minus M1 with oversampling gives $+0.018$ F1 $[-0.039, 0.080]$. RoBERTa has a significantly lower PR-AUC than DistilBERT ($-0.054$ $[-0.113, -0.001]$). Its validation threshold of 0.031 and its validation PR-AUC still rising at the last epoch suggest that the fixed three-epoch schedule under-trains it. Fig.~\ref{fig:pr} shows the precision--recall curves.
+Table~\ref{tab:main} summarizes the experimental results. All text models achieve fraud-class F1 score between 0.741 and 0.782 and ROC-AUC between 0.961 and 0.974. Majority baseline achieves 95.5\% accuracy and fraud-class F1 score of 0. Paired bootstrap tests demonstrate that no transformer outperforms TF-IDF baseline significantly. DistilBERT without M1 yields $-0.005$ F1 score $[-0.065, 0.057]$ and $-0.016$ PR-AUC $[-0.068, 0.031]$. M4 without M1 and oversampling yields $+0.018$ F1 $[-0.039, 0.080]$. RoBERTa shows significantly lower PR-AUC compared to DistilBERT ($-0.054$ $[-0.113, -0.001]$). Its validation threshold is 0.031 and PR-AUC still growing by the end of third epoch that suggests under-training caused by the fixed schedule of three epochs. Figure~\ref{fig:pr} plots precision-recall curves.
 
 \begin{table}[t]
 \centering
@@ -246,7 +246,7 @@ Majority (always legit) & 0.000 & 0.000 & 0.000 & 0.045 & 0.500 \\
 
 \subsection{Confusion Matrices}
 
-Fig.~\ref{fig:cm} shows the confusion matrices. M1 with oversampling catches 73 of the 107 test scams with 11 false alarms among 2,276 legitimate postings. M4 catches 77 with 13 false alarms, and DistilBERT catches 71 with 10. The text models make very similar errors. M2 catches 52 scams but raises 102 false alarms, which is why its precision stays at 0.338.
+Figure~\ref{fig:cm} plots confusion matrices. M1 with oversampling identifies 73 of 107 test scams with 11 false alarms out of 2,276 legitimate postings. M4 identifies 77 of them with 13 false alarms, and DistilBERT identifies 71 with 10. Text models perform almost identically on the task. M2 identifies 52 scams but raises 102 false alarms, hence its low precision of 0.338.
 
 \begin{figure}[t]
 \centering
