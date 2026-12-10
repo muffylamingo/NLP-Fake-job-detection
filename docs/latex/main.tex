@@ -394,7 +394,7 @@ Scams that have been detected fit this scenario well. Only ten scams are disting
 % ---------------------------------------------------------------- 7 COMPARISON
 \section{Comparison with Existing Works}\label{sec:comparison}
 
-Table~\ref{tab:compare} places our results next to published work on EMSCAD. The published numbers look much higher, but they are not directly comparable, because the split protocol (random vs.\ group-aware) and the F1 convention (fraud class vs.\ averaged) differ. Section~\ref{sec:leak} showed that both choices change the score substantially. With the same predictions, our best fraud-class F1 of 0.764 becomes a weighted F1 of 0.980, and scams with a near-copy in training are detected perfectly.
+We compare our results to other published results on EMSCAD in Table~\ref{tab:compare}. While published scores appear much higher, they are actually different for two main reasons. Published results use randomly split datasets rather than the group-aware split dataset we used. Second, some average scores, whereas we use fraud class scores. As shown in Section~\ref{sec:leak}, scores can vary widely based on how these are calculated. A weighted average of our fraud-class score (0.764) results in a score of 0.980, and in a random split, nearly duplicate scams in the test set of the dataset are detected as fraudulent.
 
 \begin{table}[t]
 \centering
@@ -417,7 +417,7 @@ This work, random split & TF-IDF + LR & random & fraud F1 0.808 & -- \\
 \end{tabular}}
 \end{table}
 
-Our contribution is therefore not a higher score but a more cautious one, together with evidence on what it means. Under leakage-aware evaluation, a simple linear model is as good as transformers on EMSCAD, and none of the models trained on the benchmark is ready for today's scams.
+We don't aim to beat existing models on performance. Rather we aim to evaluate models fairly. With leakage-aware evaluation linear models perform on par with more complex models on the EMSCAD dataset. None of these models are suitable for detection of modern scams.
 
 % ---------------------------------------------------------------- 8 CONCLUSION
 \section{Conclusion and Limitations}\label{sec:conclusion}

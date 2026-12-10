@@ -17,6 +17,7 @@ SECTIONS = [
     ("4 CONTRIBUTIONS", "\\label{sec:contrib}", RULE + " 5 METHODOLOGY"),
     ("5 PROPOSED METHODOLOGY", "\\label{sec:method}", RULE + " 6 RESULTS"),
     ("6 RESULTS", "\\label{sec:results}", RULE + " 7 COMPARISON"),
+    ("7 COMPARISON WITH EXISTING WORKS", "\\label{sec:comparison}", RULE + " 8 CONCLUSION"),
 ]
 
 
