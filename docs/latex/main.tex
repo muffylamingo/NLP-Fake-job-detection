@@ -385,11 +385,11 @@ Scams that have been detected fit this scenario well. Only ten scams are disting
 
 \subsection{Discussion}\label{sec:discussion}
 
-\textbf{H1, ``transformers outperform TF-IDF'': not supported.} On the leakage-free split, no transformer is significantly better than the TF-IDF baseline. Input length has no role to play in this. Though 40.2\% of test postings are more than 512 tokens, transformer-based models beat M1 on these long postings (F1 0.900--0.920 vs.\ 0.846) and are worse on the short ones (0.648--0.673 vs.\ 0.708).
+\textbf{H1, ``transformers outperform TF-IDF'': not supported.} On the leakage-free split, no transformer can outperform TF-IDF baseline significantly. Length of input doesn't have effect on this. Even though 40.2\% of test postings are longer than 512 tokens, transformer-based models beat M1 on these long postings (F1 0.900--0.920 vs.\ 0.846) and are worse on the short ones (0.648--0.673 vs.\ 0.708).
 
-\textbf{H2, ``metadata alone is a strong predictor'': partially supported.} Metadata has the potential to provide strong signals. It has a PR-AUC which is 7 times higher than that of chance prediction. This signal also creeps into text-based models through field markers. However, it is far weaker than text.
+\textbf{H2, ``metadata alone is a strong predictor'': partially supported.} There is great signal in metadata. PR-AUC is 7 times bigger than that of a chance level. This signal is even encoded in text based models with help of field markers. Though it's less pronounced in comparisons to signal on text.
 
-\textbf{H3, ``all models drop on modern scams, transformers less'': the first part is strongly supported, the second only partially.} All models collapse on the stress set. Fully fine-tuned transformers keep a slightly higher recall than the TF-IDF model, but their ROC-AUC is not higher. Only the LoRA-based model keeps a significantly higher ROC-AUC (0.679), and even it catches just 21.7\% of the modern scams. The explanations show that the detectors learned the labour market of 2012--2014 rather than the mechanisms of fraud.
+\textbf{H3, ``all models drop on modern scams, transformers less'': the first part is strongly supported, the second only partially.} All models collapse on stress set. Fully fine-tuned transformers have slightly better recall in comparison to the TF-IDF model, but their ROC-AUC is not higher. Only the LoRA-based model keeps a significantly higher ROC-AUC (0.679), and even it catches just 21.7\% of the modern scams. The explanations show that the detectors learned the labour market of 2012--2014 rather than the mechanisms of fraud.
 
 % ---------------------------------------------------------------- 7 COMPARISON
 \section{Comparison with Existing Works}\label{sec:comparison}
