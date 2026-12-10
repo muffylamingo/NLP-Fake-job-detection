@@ -398,17 +398,17 @@ We compare our results to other published results on EMSCAD in Table~\ref{tab:co
 
 \begin{table}[t]
 \centering
-\caption{Comparison with existing work on EMSCAD.}\label{tab:compare}
+\caption{Comparison with existing work on EMSCAD. n/a: not stated in the sources we could access.}\label{tab:compare}
 \scriptsize
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}lllll@{}}
 \toprule
 Study & Model & Split & Reported result & Temporal test \\
 \midrule
-Vidros et al.~\cite{vidros2017} & Bag of words + classical & \TODO{} & \TODO{value from paper} & no \\
-Lal et al.~\cite{lal2019} & Ensemble (ORFDetector) & \TODO{} & average F1 94\% & no \\
-Ullah \& Jamjoom~\cite{ullah2023} & Ensemble ML & \TODO{} & \TODO{value from paper} & no \\
-Taneja et al.~\cite{taneja2025} & Fine-tuned BERT & \TODO{} & F1 0.93 & no \\
-Akram et al.~\cite{akram2024} & BERT, RoBERTa + SMOTE & merged sources & \TODO{value from paper} & no \\
+Vidros et al.~\cite{vidros2017} & Bag of words + random forest & 10-fold CV, balanced 900-ad subset & precision 0.914, recall 0.912 & no \\
+Lal et al.~\cite{lal2019} & Ensemble (ORFDetector) & n/a & average F1 94\% & no \\
+Ullah \& Jamjoom~\cite{ullah2023} & Ensemble ML (AdaBoost) & 70/30 split & accuracy 98.4\%, F1 0.98 & no \\
+Taneja et al.~\cite{taneja2025} & Fine-tuned BERT & 80/20 split & F1 0.93 & no \\
+Akram et al.~\cite{akram2024} & BERT, RoBERTa + SMOTE & merged sources & balanced accuracy, recall $\approx$90\% & no \\
 \midrule
 This work & TF-IDF + LR (oversampling) & group-aware & fraud F1 0.764, weighted F1 0.980 & yes \\
 This work & DistilBERT + metadata & group-aware & fraud F1 0.782 & yes \\
