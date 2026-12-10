@@ -343,7 +343,7 @@ M2 Metadata only & 0.427 $\pm$ 0.073 & 0.328 $\pm$ 0.140 & 0.360 $\pm$ 0.084 & 0
 
 \subsection{Modern Stress Test}\label{sec:stress}
 
-Table~\ref{tab:stress} shows the results on the stress set, with the thresholds from EMSCAD validation. Every model collapses. The share of scams caught falls from 0.626--0.720 to 0.086--0.237, while the false-alarm rate on legitimate postings stays at 0.013--0.033 for M1, M3, M3-LoRA and M4. The models do not flag everything; they simply do not recognise the new scams. ROC-AUC drops from about 0.97 to 0.57--0.68, so no choice of threshold would repair the problem. A sanity check confirmed that the saved models reproduce their test predictions exactly, so the drop comes from the data and not from the pipeline. M2 falls to chance level (ROC-AUC 0.504), as expected, because the stress-set metadata carries no label information.
+Table~\ref{tab:stress} contains results on the stress set with the thresholds obtained in EMSCAD validation. All models fail. The ratio of caught scams drops from 0.626--0.720 to 0.086--0.237, while the false positive rate on legitimate postings remains low, within the range of 0.013--0.033, for M1, M3, M3-LoRA, and M4. Fraud detection models are not failing to tag any activity as fraudulent; rather, they are failing to recognize the novel fraud techniques. The ROC-AUC drops from approximately 0.97 to 0.57--0.68, so no value of the threshold could help here. Sanity checking confirmed that the saved models produce exact same test predictions as before, thus the deterioration comes from data and not from the pipeline. As expected, M2 deteriorates to the level of random classifier (ROC-AUC 0.504), as its stress-set metadata is not related to the label.
 
 \begin{table}[t]
 \centering
@@ -363,7 +363,7 @@ M2 Metadata only & 0.486 $\to$ 0.105 & 0.045 $\to$ 0.105 & 0.876 $\to$ 0.504 \\
 \end{tabular}}
 \end{table}
 
-Fig.~\ref{fig:stresstype} breaks the result down by scam type. The scam types that were rare in 2012--2014 are almost never caught: upfront fees (0.000--0.091 across models), fake recruiters (0.000--0.250), messaging-app interviews (0.045--0.182) and crypto task scams (0.045--0.227). Types that already existed then are caught more often: identity harvesting (0.136--0.455) and fake cheques (0.136--0.364). Transformers keep a significantly higher recall than TF-IDF, but the gain is small: DistilBERT minus M1 gives $+0.052$ $[0.006, 0.101]$. Their ROC-AUC is not higher ($-0.021$ $[-0.081, 0.039]$).
+Fig.~\ref{fig:stresstype} provides breakdown by scam type. The scam types which were rare in 2012--2014 are caught almost never: upfront fees (0.000--0.091), fake recruiters (0.000--0.250), messaging-app interviews (0.045--0.182) and crypto task scams (0.045--0.227). Those which were present in 2012--2014 are caught much more often: identity harvesting (0.136--0.455) and fake cheques (0.136--0.364). Transformers still achieve significantly higher recall than TF-IDF, although the difference is small: DistilBERT minus M1 is $+0.052$ $[0.006, 0.101]$. Their ROC-AUC isn't better ($-0.021$ $[-0.081, 0.039]$).
 
 \begin{figure}[t]
 \centering
