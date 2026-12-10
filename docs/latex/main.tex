@@ -317,7 +317,7 @@ LoRA achieves the same accuracy as full fine-tuning but updates only 739,586 out
 
 \subsection{5-Fold Cross-Validation}
 
-Table~\ref{tab:cv} and Fig.~\ref{fig:cv} report the 5-fold group-aware cross-validation. The results agree with the single test split. The TF-IDF baselines reach a mean F1 of 0.733--0.742 and a PR-AUC of 0.808--0.815, and fully fine-tuned DistilBERT reaches 0.722 and 0.807. DistilBERT beats M1 with oversampling in only 2 of the 5 folds, both in F1 and in PR-AUC, and the fold-to-fold standard deviation ($\approx$0.04--0.06) is larger than the gap between the models. Metadata alone stays far behind (F1 0.360, PR-AUC 0.376). The conclusion that transformers bring no clear gain on EMSCAD therefore does not depend on one particular split.
+Table~\ref{tab:cv} and Fig.~\ref{fig:cv} show the results of the 5-fold group-aware cross validation. They confirm the single test split experiment. The F1 of TF-IDF baselines is 0.733--0.742 and the PR-AUC is 0.808--0.815, while DistilBERT achieves 0.722 and 0.807. In 2 of 5 folds DistilBERT is better than M1 + oversampling in both metrics, and the standard deviation of results between folds ($\approx$0.04--0.06) is bigger than the difference between the two. Metadata-only still lags far behind (F1 0.360, PR-AUC 0.376). Conclusions about transformers not giving an obvious benefit on EMSCAD do not depend on the particular test split.
 
 \begin{table}[t]
 \centering
