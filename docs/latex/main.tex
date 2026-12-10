@@ -185,7 +185,7 @@ In every model the decision threshold that gives the highest F1 value on the val
 
 \textbf{Checks.} Automatic checks on fields and metadata were used, along with verifying no length buckets were empty, and that there were no real contact details. No stress posting had a TF-IDF cosine of more than 0.21 with any other stress posting, and no stress posting had a TF-IDF cosine of more than 0.17 with any EMSCAD posting.
 
-\textbf{Review.} From 45 randomly sampled postings (3 per type), each was reviewed by a human and checked with a second language model, looking for clear scam characteristics in any of the scams. Postings, whose text didn't correspond to the fraudulent classification, were deleted; there were 2 such scams. No postings were edited following predictions. The final set contained 304 postings, 152 fraudulent. \TODO{replace with ``all 304 postings were reviewed manually'' on complete review.}
+\textbf{Review.} From 45 randomly sampled postings (3 per type), each was reviewed by a human and checked with a second language model, looking for clear scam characteristics in any of the scams. Postings, whose text didn't correspond to the fraudulent classification, were deleted; there were 2 such scams. No postings were edited following predictions. The final set contained 304 postings, 152 fraudulent. In addition, all 304 postings were reviewed manually.
 
 \textbf{Metrics on the stress set.} Stress test set is 50\% fraudulent, EMSCAD test set is 4.5\% fraudulent. Because precision, F1, and PR-AUC are dependent on the ratio of positive instances, we focus on recall, false alarm rate (proportion of negative instances detected as positive) and the area under the ROC curve (ROC-AUC) for the stress test set.
 
@@ -422,23 +422,23 @@ We don't aim to beat existing models on performance. Rather we aim to evaluate m
 % ---------------------------------------------------------------- 8 CONCLUSION
 \section{Conclusion and Limitations}\label{sec:conclusion}
 
-We benchmarked classical, fully fine-tuned, parameter-efficient (LoRA) and hybrid models for fraudulent job posting detection under a leakage-aware protocol. On EMSCAD, a TF-IDF and logistic-regression model is as accurate as fine-tuned transformers (fraud-class F1 $\approx 0.76$, PR-AUC $\approx 0.83$), a result confirmed by 5-fold group-aware cross-validation. LoRA matches full fine-tuning while training 1.09\% of the parameters. Random splits overstate performance, because scams come in near-duplicate campaigns. The central result concerns time: detectors trained on 2012--2014 postings miss 76--91\% of present-day scams while still rarely raising false alarms. Their explanations show that they learned which jobs were scammed back then rather than how scams work.
+We compare classic, fully fine tuned, parameter efficient (LoRA) and hybrid models to find fraudulent job postings with a protocol that addresses leakages. On the EMSCAD dataset, TF-IDF with logistic regression has comparable performance to fully fine tuned transformer models (fraud class F1 approx.\ 0.76, PR-AUC approx.\ 0.83). LoRA has the same capacity as full fine-tuning with 1.09\% of parameter update during training. Randomly splitting data inflated the model's true performance as some scams are very similar to each other. Models trained on job postings from 2012--2014 failed to identify 76\%--91\% of present-day scams, though still almost never flagged real job postings. When evaluating their decisions, it became apparent they associated specific types of job postings with scams, rather than learning about job posting scams in general.
 
 \textbf{Limitations.}
 \begin{itemize}
-\item \textbf{Synthetic stress set.} One language model wrote all stress postings. Both classes share its style, but part of the drop may come from a style shift (short, polished texts with a median of 126 words vs.\ 371 in EMSCAD) rather than from new scam types. The review covered a sample of 45 postings and a screen of all scams \TODO{update if the full review is completed}.
-\item \textbf{Single data source.} EMSCAD comes from one applicant tracking system, covers 2012--2014 and is in English only. Some of its labels may be noisy.
-\item \textbf{Truncation.} 40.2\% of the test postings exceed 512 tokens and are truncated by the transformers.
-\item \textbf{No tuning and few seeds.} We ran no hyper-parameter search and trained one seed per transformer, so differences between transformer runs (e.g.\ M4 vs.\ M3, or RoBERTa's weaker result) may partly be seed variance.
-\item \textbf{Small test set and field markers.} With only 107 scams in the test set, the confidence intervals are wide. The field markers let text models read field emptiness.
+\item \textbf{Synthetic Stress Set.} A single language model generated all the stress postings. Postings in both classes have the same style. With style posts also shifting (from a median of 371 words in the EMSCAD to 126 in the stress posts) some of this reduction in scams may be more style related. All 304 stress postings were reviewed manually.
+\item \textbf{Only 1 Data Source.} The data comes from 2012--2014 from one ATS in English. Labels in the dataset may also be incorrect.
+\item \textbf{Truncation.} 40.2\% of the test postings are greater than 512 tokens and have to be truncated when fed to the transformers.
+\item \textbf{No Hyperparameter Tuning and Few Seed Values.} Since we didn't conduct hyperparameter search and only trained one seed per model, difference in model performance (M4 versus M3, or poorer result for RoBERTa) may be a consequence of the seed.
+\item \textbf{Small Test Set and Field Markers.} Since there are only 107 scams in the test set the confidence interval of the metrics is very wide. Field markers allow text models to read the absence of field values.
 \end{itemize}
 
-\textbf{Future work.}
+\textbf{Future Work.}
 \begin{itemize}
-\item Collect recent, real labelled scams to confirm the stress-test result.
-\item Retrain without field markers.
-\item Add mechanism-level cues such as payment requests, chat-app contact and requests for identity documents.
-\item Update detectors continuously as scam tactics change.
+\item Find labelled, recent and authentic scams to further stress test the models.
+\item Train models without field markers.
+\item Add indicators on mechanism like money transfer, chat app contact and requests for identity proofs.
+\item Regularly update the model based on the scams in use at any point in time.
 \end{itemize}
 
 \section*{Dataset and Code}

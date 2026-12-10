@@ -18,6 +18,7 @@ SECTIONS = [
     ("5 PROPOSED METHODOLOGY", "\\label{sec:method}", RULE + " 6 RESULTS"),
     ("6 RESULTS", "\\label{sec:results}", RULE + " 7 COMPARISON"),
     ("7 COMPARISON WITH EXISTING WORKS", "\\label{sec:comparison}", RULE + " 8 CONCLUSION"),
+    ("8 CONCLUSION AND LIMITATIONS", "\\label{sec:conclusion}", "\\section*{Dataset and Code}"),
 ]
 
 
