@@ -51,11 +51,30 @@ Kelimesi kelimesine okumak zorunda değilsin; kendi cümlelerinle söylemen daha
 
 ## 4. Colab: kod çalışıyor — 4:40-5:55 · Colab notebook
 
-**[AÇ]** Colab sekmesi, en üstten aşağı kaydır.
-**[GÖSTER]** 1) Setup hücresi, 2) preprocessing çıktısı (split sayıları), 3) classical training hücresindeki "aynı tahminler" satırı, 4) sonuç tablosu ve şekillerin notebook'ta da çıktığı yer.
-**[SÖYLE]**
-> Here is the Colab notebook. It clones the repository, downloads EMSCAD and runs the same leakage-aware preprocessing — these are the split sizes.
-> Then it trains the classical models live, and this check compares the new predictions with the ones stored in the repository: they are identical, so the results are reproducible. The notebook also rebuilds the results tables and figures that you will see on the next slides.
+**[AÇ]** Colab sekmesi (notebook önceden "Run all" ile çalışmış olmalı). En üstten başla, adım adım aşağı kaydır.
+Her adımda önce kaydır, imleçle işaret et, sonra cümleyi söyle. Acele etme; her adım ~10-15 sn.
+
+**Adım A — En üst (başlık hücresi)**
+- [GÖSTER] "Detecting Fraudulent Job Postings: Colab demo" başlığı ve altındaki 1-5 numaralı liste.
+- [SÖYLE] *"This is the Colab notebook. It reruns the whole project: setup, data, training, results and the demo."*
+
+**Adım B — "1. Setup" hücresi**
+- [GÖSTER] `!git clone ...` ve `!pip install ...` satırları.
+- [SÖYLE] *"First it clones my GitHub repository and installs the packages."*
+
+**Adım C — "2. Data and leakage-aware preprocessing" (veri hücresinin çıktısı, "Data split report")**
+- [GÖSTER] 1) En üstteki madde: **"final rows: 15874 (713 fraudulent)"**. 2) "Main split (group-aware)" tablosu: **train 11112 / val 2379 / test 2383, test'te 107 fraud**. 3) En alttaki "Near-copy leakage" tablosu: `split | test | fraudulent` satırında **>0.8 sütunu 0.000**, `split_random | test | fraudulent` satırında **0.374**.
+- [SÖYLE] *"It downloads EMSCAD from Kaggle and runs the preprocessing: 15,874 postings remain after removing duplicates. This is the group-aware split, with 107 scams in the test set. And this table is the leakage check: with my split, no test scam has a near-copy in training — zero. With a random split, 37% of the test scams do."*
+
+**Adım D — "3. Train the classical models live" hücresi**
+- [GÖSTER] Hücre çıktısının **en son satırı**: `Reproducibility check, M1: max |Colab - repository| probability difference = 0.000000`
+- [SÖYLE] *"Then it trains the classical models live here on Colab. This line compares the new predictions with the ones stored in my repository: the difference is zero, so the results reproduce exactly."*
+
+**Adım E — "4. Results" başlıklarını hızlıca geç**
+- [GÖSTER] 4.1'den 4.6'ya kadar başlıkları kaydırarak geç (tablo ve grafiklerde durma).
+- [SÖYLE] *"The transformer models were fine-tuned on my own GPU, and their predictions are stored in the repository, so these tables include all models. The notebook rebuilds every table and figure — I will explain them on the slides."*
+
+(İpucu: Adım D'deki satır tam olarak 0.000000 değilse "the difference is practically zero" de.)
 
 ## 5. EMSCAD sonuçları — 5:55-7:40 · Slayt 8, 9, 10
 
