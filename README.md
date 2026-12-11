@@ -42,4 +42,14 @@ Stress-test protocol: `data/stress_test/README.md`.
   fraud-class F1 0.74–0.78; transformers are not significantly better than TF-IDF.
 - A random split inflates F1 by 0.047; scams with a near-copy in training are all caught.
 - On a controlled modern stress-test set, recall falls from 0.63–0.72 to 0.09–0.24 and
-  ROC-AUC from ~0.97 to 0.57–0.65: models learned 2014 job types, not scam mechanisms.
+  ROC-AUC from ~0.97 to 0.57–0.68: models learned 2014 job types, not scam mechanisms.
+
+## Demo
+- **Colab:** the notebook trains M1 live, so the demo offers M1 with highlighted phrases.
+- **Local (`python app/app.py`):** with the trained transformers in `models/` (not in git, created by
+  `05_train_transformer.py`), the same demo also offers M3 DistilBERT and M4 DistilBERT + metadata.
+
+## AI assistance
+Claude (Anthropic) was used as a coding assistant for implementing scripts and debugging.
+The research questions, experimental design decisions, review of the stress-test postings and the
+interpretation of results are the author's own.
