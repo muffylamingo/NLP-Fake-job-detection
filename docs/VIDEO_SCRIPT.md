@@ -27,7 +27,7 @@ Aşağıdaki bölümlerde de ilgili cümlenin hemen altında **(⏩ KISA: ...)**
 | 2 Veri (Slayt 3) | Sadece *"17,880 postings, only 866 are scams."* Diğer sayıları okuma. | ~20 sn |
 | 3 Yöntem (Slayt 5) | Tek cümle: *"Clean, split by groups, train, tune the threshold on validation, evaluate."* | ~20 sn |
 | 3 Yöntem (Slayt 7) | Her model için yarım cümle: *"M1 TF-IDF, M2 metadata only, M3 DistilBERT, RoBERTa and LoRA, M4 DistilBERT with metadata."* | ~20 sn |
-| 4 Colab | Adım A ve E'yi atla; sadece B, C, D. | ~30 sn |
+| 4 Colab | Zaten kısaltıldı: sadece 3 adım. | — |
 | 5 Sonuçlar (Slayt 9) | Tek cümle: *"The ROC curves confirm it; M1 has precision 0.87 and recall 0.68."* | ~20 sn |
 | 6 Stres (Slayt 13) | Tek cümle: *"New scam types are almost never caught."* | ~20 sn |
 | 8b Yerel demo | ST-002'yi sadece **DistilBERT** ve **LoRA** ile çalıştır, M4'ü atla (tablo zaten Slayt 16'da). | ~20 sn |
@@ -74,32 +74,40 @@ Aşağıdaki bölümlerde de ilgili cümlenin hemen altında **(⏩ KISA: ...)**
 > (Slayt 7) I compare four model families. M1 is TF-IDF with logistic regression. M2 uses only metadata. M3 is DistilBERT and RoBERTa, fine-tuned on the text, plus DistilBERT with LoRA, which trains only 1.09% of the parameters. M4 is DistilBERT with the metadata written into the text.
 > **(⏩ KISA: "M1 TF-IDF, M2 metadata only, M3 DistilBERT, RoBERTa and LoRA, M4 DistilBERT with metadata." — ~20 sn)**
 
-## 4. Colab: kod çalışıyor — 4:40-5:55 · Colab notebook
+## 4. Colab: kod çalışıyor — 4:40-5:40 · Colab notebook
 
-**[AÇ]** Colab sekmesi (notebook önceden "Run all" ile çalışmış olmalı). En üstten başla, adım adım aşağı kaydır.
-Her adımda önce kaydır, imleçle işaret et, sonra cümleyi söyle. Acele etme; her adım ~10-15 sn.
+Notebook önceden "Run all" ile çalışmış olsun. Sadece 3 adım var. Her adımda: önce **EKRAN**'a bak, fareyi oraya götür, sonra **OKU**.
 
-**Adım A — En üst (başlık hücresi)** **(⏩ KISA: bu adımı atla)**
-- [GÖSTER] "Detecting Fraudulent Job Postings: Colab demo" başlığı ve altındaki 1-5 numaralı liste.
-- [SÖYLE] *"This is the Colab notebook. It reruns the whole project: setup, data, training, results and the demo."*
+### Adım 1 — Kodu indirme
 
-**Adım B — "1. Setup" hücresi**
-- [GÖSTER] `!git clone ...` ve `!pip install ...` satırları.
-- [SÖYLE] *"First it clones my GitHub repository and installs the packages."*
+👀 **EKRAN:** **"1. Setup"** başlığının altındaki gri kod kutusu. İçinde `git clone` yazıyor. Fareyi o satırın üstüne getir.
 
-**Adım C — "2. Data and leakage-aware preprocessing" (veri hücresinin çıktısı, "Data split report")**
-- [GÖSTER] 1) En üstteki madde: **"final rows: 15874 (713 fraudulent)"**. 2) "Main split (group-aware)" tablosu: **train 11112 / val 2379 / test 2383, test'te 107 fraud**. 3) En alttaki "Near-copy leakage" tablosu: `split | test | fraudulent` satırında **>0.8 sütunu 0.000**, `split_random | test | fraudulent` satırında **0.374**.
-- [SÖYLE] *"It downloads EMSCAD from Kaggle and runs the preprocessing: 15,874 postings remain after removing duplicates. This is the group-aware split, with 107 scams in the test set. And this table is the leakage check: with my split, no test scam has a near-copy in training — zero. With a random split, 37% of the test scams do."*
+🗣️ **OKU:**
+> First, the notebook downloads my code from GitHub and installs the packages.
 
-**Adım D — "3. Train the classical models live" hücresi**
-- [GÖSTER] Hücre çıktısının **en son satırı**: `Reproducibility check, M1: max |Colab - repository| probability difference = 0.000000`
-- [SÖYLE] *"Then it trains the classical models live here on Colab. This line compares the new predictions with the ones stored in my repository: the difference is zero, so the results reproduce exactly."*
+### Adım 2 — Veri ve bölme
 
-**Adım E — "4. Results" başlıklarını hızlıca geç** **(⏩ KISA: bu adımı atla)**
-- [GÖSTER] 4.1'den 4.6'ya kadar başlıkları kaydırarak geç (tablo ve grafiklerde durma).
-- [SÖYLE] *"The transformer models were fine-tuned on my own GPU, and their predictions are stored in the repository, so these tables include all models. The notebook rebuilds every table and figure — I will explain them on the slides."*
+👀 **EKRAN:** Aşağı kaydır, **"2. Data and leakage-aware preprocessing"** başlığına gel. Altta **"Data split report"** yazan bir çıktı var. Bu çıktıda üç yere sırayla bakacaksın:
 
-(İpucu: Adım D'deki satır tam olarak 0.000000 değilse "the difference is practically zero" de.)
+**2a.** Fareyi en üstteki **"final rows: 15874 (713 fraudulent)"** yazısına getir.
+> It downloads the dataset from Kaggle and cleans it. After removing duplicates, 15,874 postings remain.
+
+**2b.** Biraz aşağı: **"Main split (group-aware)"** tablosu. Fareyi **test** satırına getir (2383 ve 107).
+> This is my group-aware split. The test set has 107 scams.
+
+**2c.** En alta in: **"Near-copy leakage"** tablosu. Fareyi önce `split | test | fraudulent` satırındaki **0.000**'a, sonra `split_random | test | fraudulent` satırındaki **0.374**'e getir.
+> This is the leakage check. With my split, no test scam has a copy in training: zero. With a random split, 37 percent do.
+
+### Adım 3 — Eğitim ve tekrar üretilebilirlik
+
+👀 **EKRAN:** Aşağı kaydır, **"3. Train the classical models live"** başlığına gel. Altındaki kutunun **en son satırına** bak: `... probability difference = 0.000000`. Fareyi **0.000000**'a getir.
+
+🗣️ **OKU:**
+> Then it trains the model live on Colab. This line compares the new results with my saved results. The difference is zero, so the results reproduce exactly.
+
+(Sayı tam 0.000000 değilse: *"The difference is practically zero."*)
+
+➡️ Sonra slaytlara dön (Slayt 8).
 
 ## 5. EMSCAD sonuçları — 5:55-7:40 · Slayt 8, 9, 10
 
