@@ -51,6 +51,6 @@ Stress-test protocol: `data/stress_test/README.md`.
   M4 DistilBERT + metadata.
 
 ## AI assistance
-Claude (Anthropic) was used as a coding assistant for implementing scripts and debugging.
-The research questions, experimental design decisions, review of the stress-test postings and the
-interpretation of results are the author's own.
+Claude (Anthropic) was used as a coding and debugging assistant and to draft parts of the report
+text, which the author then revised and rewrote. The research questions, design decisions, review
+of the stress-test postings and interpretation of results are the author's own.
