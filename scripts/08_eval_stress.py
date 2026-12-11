@@ -3,7 +3,7 @@
 Nothing is re-trained or re-tuned here. Every model keeps the decision threshold that was
 chosen on the EMSCAD validation set (results/results_table.csv).
 
-Why recall and false-alarm rate first (CLAUDE.md rule 13): the stress set is ~50% fraud while
+Why recall and false-alarm rate first: the stress set is ~50% fraud while
 EMSCAD test is ~4.5% fraud. Precision, F1 and PR-AUC depend on that prevalence and cannot be
 compared across the two sets. Recall (share of scams caught) and false-alarm rate (share of
 legit postings flagged) do not depend on prevalence; ROC-AUC neither.
@@ -162,7 +162,7 @@ def main():
     note = ("Thresholds were chosen on EMSCAD validation and applied unchanged. "
             "Stress set: {} postings, {:.0%} fraud; EMSCAD test: ~4.5% fraud.\n"
             "Columns marked * (F1) depend on class prevalence and are NOT comparable between "
-            "the two sets; judge H3 by recall, false-alarm rate and ROC-AUC (CLAUDE.md rule 13). "
+            "the two sets; judge H3 by recall, false-alarm rate and ROC-AUC. "
             "m2_meta is expected to fail by design: stress-set metadata is independent of the "
             "label (rule 14).\n\n").format(len(st), y.mean())
     (RESULTS / "stress_results.md").write_text(note + md(res) + "\n", encoding="utf-8")

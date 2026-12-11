@@ -1,5 +1,5 @@
 Thresholds were chosen on EMSCAD validation and applied unchanged. Stress set: 304 postings, 50% fraud; EMSCAD test: ~4.5% fraud.
-Columns marked * (F1) depend on class prevalence and are NOT comparable between the two sets; judge H3 by recall, false-alarm rate and ROC-AUC (CLAUDE.md rule 13). m2_meta is expected to fail by design: stress-set metadata is independent of the label (rule 14).
+Columns marked * (F1) depend on class prevalence and are NOT comparable between the two sets; judge H3 by recall, false-alarm rate and ROC-AUC. m2_meta is expected to fail by design: stress-set metadata is independent of the label (rule 14).
 
 | model | threshold | test_recall | stress_recall | stress_recall_95ci | recall_drop | test_false_alarm | stress_false_alarm | stress_false_alarm_95ci | test_roc_auc | stress_roc_auc | stress_roc_auc_95ci | test_f1* | stress_f1* | stress_f1_95ci* | f1_drop* |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

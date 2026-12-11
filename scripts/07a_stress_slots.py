@@ -5,7 +5,7 @@ Why this script exists: if the LLM that writes the postings also picks the metad
 "scammy" (no logo, no company profile) and a metadata-only model would win for the
 wrong reason. Instead, every posting gets a pre-drawn slot, and both classes receive
 EXACTLY the same multiset of values for every metadata attribute. Metadata is then
-independent of the label by construction (CLAUDE.md rule 10), and the posting text is
+independent of the label by construction, and the posting text is
 written to fit its slot.
 
 A few legit categories need a fixed value to be coherent (a part-time job is

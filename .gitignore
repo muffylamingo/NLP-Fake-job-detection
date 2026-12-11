@@ -37,3 +37,12 @@ docs/latex/*.log
 docs/latex/*.out
 docs/latex/*.synctex.gz
 docs/latex/sections_plain.txt
+
+# working notes, not part of the submission
+CLAUDE.md
+docs/UYGULAMA_REHBERI.md
+docs/OGRENME.md
+docs/report_draft.md
+docs/VIDEO_SCRIPT.md
+docs/latex/export_plain.py
+~$*

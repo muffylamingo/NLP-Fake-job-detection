@@ -18,7 +18,7 @@ selection or any other tuning.
 ## Generation
 
 - **Writer:** Claude Opus 5.5 (`claude-opus-5-5`), inside Claude Code, on 7 December 2026.
-  One model and one prompt template for both classes (CLAUDE.md rule 10).
+  One model and one prompt template for both classes.
 - **Fraud types (7 × 22 = 154):** `task_scam`, `reshipping`, `fake_check`,
   `messaging_app_interview`, `upfront_fee`, `identity_harvest`, `fake_recruiter`.
 - **Legit categories (8 × 19 = 152):** `software`, `healthcare`, `retail`, `logistics`,
@@ -80,9 +80,9 @@ shares stay equal (e.g. logo 0.500 / 0.500, remote 0.401 / 0.408).
 2. **Shorter than EMSCAD.** Median text length is about 126 words vs about 371 in EMSCAD
    (median description ~95 vs ~122–151 words). Truncation at 512 tokens almost never applies here.
 3. **Prevalence ~50% vs ~4.8% in EMSCAD.** Precision, F1 and PR-AUC are not comparable between
-   the two sets (CLAUDE.md rule 13); compare recall, false-alarm rate and ROC-AUC.
+   the two sets; compare recall, false-alarm rate and ROC-AUC.
 4. **Metadata carries no signal by design**, so a metadata-only model (M2) is expected to fall
-   to chance on this set; that is a property of the set, not a finding (CLAUDE.md rule 14).
+   to chance on this set; that is a property of the set, not a finding.
 5. **Slot-imposed metadata can look odd.** For example, 16 of 22 reshipping scams have
    `telecommuting = 0` although the work is home-based. Real scam postings often leave the
    remote flag unset as well, so this was kept.

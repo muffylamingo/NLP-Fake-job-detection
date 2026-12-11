@@ -34,7 +34,7 @@ pytest -q
 | Length analysis | `python scripts/10_length_analysis.py` |
 | Demo | `python app/app.py` |
 
-Report draft: `docs/report_draft.md`. Learning notes (Turkish): `docs/OGRENME.md`.
+Report: `docs/latex/main.pdf` (LaTeX source `docs/latex/main.tex`). Slides: `docs/slides.pptx`.
 Stress-test protocol: `data/stress_test/README.md`.
 
 ## Main findings
