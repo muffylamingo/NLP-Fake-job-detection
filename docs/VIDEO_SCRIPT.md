@@ -16,6 +16,26 @@ Kelimesi kelimesine okumak zorunda değilsin; kendi cümlelerinle söylemen daha
 3. **Slaytlar:** `docs/slides.pptx`'i PowerPoint'te aç, gösteri modunda (F5) başla. Pencereler arası geçiş: **Alt + Tab**.
 4. Kayıt: **Win + Alt + R** (Xbox Game Bar) ya da OBS. Tarayıcı yakınlaştırması %110-125.
 
+## ⏩ Hızlı geçilecek yerler (süre 15 dk'yı geçiyorsa)
+
+İlk çekimde 4. bölümün sonu ~7 dk'ya geldi (plan 5:55). Aşağıdakilerle toplam ~3 dk kazanılır → 14-15 dk.
+
+| Bölüm | Kısa hali | Kazanç |
+|---|---|---|
+| 2 Veri (Slayt 3) | Sadece *"17,880 postings, only 866 are scams."* Diğer sayıları okuma. | ~20 sn |
+| 3 Yöntem (Slayt 5) | Tek cümle: *"Clean, split by groups, train, tune the threshold on validation, evaluate."* | ~20 sn |
+| 3 Yöntem (Slayt 7) | Her model için yarım cümle: *"M1 TF-IDF, M2 metadata only, M3 DistilBERT, RoBERTa and LoRA, M4 DistilBERT with metadata."* | ~20 sn |
+| 4 Colab | Adım A ve E'yi atla; sadece B, C, D. | ~30 sn |
+| 5 Sonuçlar (Slayt 9) | Tek cümle: *"The ROC curves confirm it; M1 has precision 0.87 and recall 0.68."* | ~20 sn |
+| 6 Stres (Slayt 13) | Tek cümle: *"New scam types are almost never caught."* | ~20 sn |
+| 8b Yerel demo | ST-002'yi sadece **DistilBERT** ve **LoRA** ile çalıştır, M4'ü atla (tablo zaten Slayt 16'da). | ~20 sn |
+| 9 Sonuç (Slayt 17) | Tek cümle: *"Published scores use random splits, so they are not comparable."* | ~20 sn |
+
+**Kayıt ipuçları**
+- Model yüklenirken / sayfa açılırken kaydı durdur (Win + Alt + R), boş bekleme olmasın.
+- Bölümleri ayrı ayrı çekip birleştirebilirsin; hata olursa sadece o parçayı yeniden çek.
+- 15:30'a kadar büyük ihtimalle sorun olmaz; 16 dk'yı geçmemeye çalış.
+
 ---
 
 ## 0. Giriş — 0:00-0:40 · Slayt 1
