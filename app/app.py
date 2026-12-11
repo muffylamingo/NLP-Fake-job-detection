@@ -28,6 +28,7 @@ from src.preprocess import build_text, meta_prefix
 MODELS = {
     "M1 TF-IDF + Logistic Regression (explained)": ("m1_tfidf_lr", "sklearn"),
     "M3 DistilBERT (text only)": ("m3_distilbert", "hf"),
+    "M3 DistilBERT + LoRA (1.09% of parameters trained)": ("m3_distilbert_lora", "hf"),
     "M4 DistilBERT + metadata": ("m4_distilbert_meta", "hf"),
 }
 # Only offer models that exist locally (on Colab only M1 is trained; transformers are optional).

@@ -47,7 +47,8 @@ Stress-test protocol: `data/stress_test/README.md`.
 ## Demo
 - **Colab:** the notebook trains M1 live, so the demo offers M1 with highlighted phrases.
 - **Local (`python app/app.py`):** with the trained transformers in `models/` (not in git, created by
-  `05_train_transformer.py`), the same demo also offers M3 DistilBERT and M4 DistilBERT + metadata.
+  `05_train_transformer.py`), the same demo also offers M3 DistilBERT, M3 DistilBERT + LoRA and
+  M4 DistilBERT + metadata.
 
 ## AI assistance
 Claude (Anthropic) was used as a coding assistant for implementing scripts and debugging.
